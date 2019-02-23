@@ -1,0 +1,809 @@
+---
+swagger: '2.0'
+info:
+  title: Reporting Service API
+  version: '1.0'
+host: localhost
+basePath: "/api"
+schemes:
+- http
+- https
+consumes:
+- application/json
+produces:
+- application/json
+tags:
+- name: reporting
+paths:
+  "/reporting/profitLoss/project":
+    post:
+      operationId: app.api.get_project_pl_report_by_form
+      tags:
+      - reporting
+      consumes:
+      - application/json
+      produces:
+      - application/json
+      parameters:
+      - in: query
+        name: period
+        type: string
+        description: Indicates if the report should be yearly or monthly
+        default: yearly
+      - in: body
+        name: body
+        description: Project and flow data with pricing, forecast and seasonality
+        schema:
+          type: object
+          properties:
+            minYears:
+              type: integer
+              default: 0
+            project:
+              "$ref": "#/definitions/ProjectInput"
+            flows:
+              type: array
+              items:
+                "$ref": "#/definitions/FlowInput"
+      description: Return Profit & Loss report for a whole project
+      summary: Get Project Profit & Loss output
+      responses:
+        '200':
+          description: ''
+          schema:
+            allOf:
+            - "$ref": "#/definitions/ReportOutput"
+            - "$ref": "#/definitions/CommonResponse"
+          examples:
+            application/json:
+              txnId: '4815956715381800'
+              datetime: '2019-02-17T16:32:46.449Z'
+              errors: []
+              report:
+              - id: direct
+                title: Direct
+                totalLabel: Total Direct
+                total:
+                - 99999.99
+                - 0
+                - 0
+                items:
+                - id: revenue
+                  title: Revenue
+                  total:
+                  - 99999.99
+                  - 0
+                  - 0
+                  flows:
+                  - id: 48dfd6db-3b90-47aa-97df-a8c6be0685bc
+                    total:
+                    - 99999.99
+                    - 0
+                    - 0
+  "/reporting/profitLoss/flow":
+    post:
+      description: Return P&L output for a single flow
+      summary: Get Flow P&L output
+      operationId: app.api.get_flow_pl_report_by_form
+      tags:
+      - reporting
+      consumes:
+      - application/json
+      produces:
+      - application/json
+      parameters:
+      - in: query
+        name: period
+        type: string
+        description: Indicates if the output should be yearly or monthly
+        default: yearly
+      - in: body
+        name: body
+        schema:
+          type: object
+          properties:
+            flow:
+              "$ref": "#/definitions/FlowInput"
+        description: Flow data with pricing, forecast and seasonality
+        x-examples:
+          application/json:
+            flow:
+              id: '123456789'
+              name: Revenue
+              description: ''
+              type: inflow
+              assetUsefulLife: 0
+              balanceSheet: equity
+              balanceSheetSubcategory: retained-earnings
+              profitLoss: direct
+              profitLossSubcategory: revenue
+              cashFlow: operating
+              pricing:
+                cash:
+                - 0
+                - 120
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                recognition:
+                - 120
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                invoice:
+                - 0
+                - 120
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+              forecast:
+                price:
+                - 120
+                - 123.6
+                - 127.31
+                - 131.13
+                quantity:
+                - 100
+                - 103
+                - 106
+                - 109
+              seasonality:
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+      responses:
+        '200':
+          description: ''
+          schema:
+            allOf:
+            - "$ref": "#/definitions/ReportOutput"
+            - "$ref": "#/definitions/CommonResponse"
+          examples:
+            application/json:
+              txnId: '4815956715381800'
+              datetime: '2019-02-17T16:32:46.449Z'
+              errors: []
+              report:
+              - id: direct
+                title: Direct
+                totalLabel: Total Direct
+                total:
+                - 99999.99
+                - 0
+                - 0
+                items:
+                - id: revenue
+                  title: Revenue
+                  total:
+                  - 99999.99
+                  - 0
+                  - 0
+                  flows:
+                  - id: 48dfd6db-3b90-47aa-97df-a8c6be0685bc
+                    total:
+                    - 99999.99
+                    - 0
+                    - 0
+  "/reporting/balanceSheet/project":
+    post:
+      operationId: app.api.get_project_bs_report_by_form
+      tags:
+      - reporting
+      consumes:
+      - application/json
+      produces:
+      - application/json
+      parameters:
+      - in: query
+        name: period
+        type: string
+        description: Indicates if the report should be yearly or monthly
+        default: yearly
+      - in: body
+        name: body
+        description: Project and flow data with pricing, forecast and seasonality
+        schema:
+          type: object
+          properties:
+            minYears:
+              type: integer
+              default: 0
+            project:
+              "$ref": "#/definitions/ProjectInput"
+            flows:
+              type: array
+              items:
+                "$ref": "#/definitions/FlowInput"
+      description: Return Balance Sheet report for a whole project
+      summary: Get Project Balance Sheet output
+      responses:
+        '200':
+          description: ''
+          schema:
+            allOf:
+            - "$ref": "#/definitions/ReportOutput"
+            - "$ref": "#/definitions/CommonResponse"
+          examples:
+            application/json:
+              txnId: '4815956715381800'
+              datetime: '2019-02-17T16:32:46.449Z'
+              errors: []
+              report:
+              - id: direct
+                title: Direct
+                totalLabel: Total Direct
+                total:
+                - 99999.99
+                - 0
+                - 0
+                items:
+                - id: revenue
+                  title: Revenue
+                  total:
+                  - 99999.99
+                  - 0
+                  - 0
+                  flows:
+                  - id: 48dfd6db-3b90-47aa-97df-a8c6be0685bc
+                    total:
+                    - 99999.99
+                    - 0
+                    - 0
+  "/reporting/balanceSheet/flow":
+    post:
+      operationId: app.api.get_flow_bs_report_by_form
+      tags:
+      - reporting
+      consumes:
+      - application/json
+      produces:
+      - application/json
+      parameters:
+      - in: query
+        name: period
+        type: string
+        description: Indicates if the output should be yearly or monthly
+        default: yearly
+      - in: body
+        name: body
+        description: Flow data with pricing, forecast and seasonality
+        schema:
+          type: object
+          properties:
+            minYears:
+              type: integer
+              default: 0
+            flow:
+              "$ref": "#/definitions/FlowInput"
+        x-examples:
+          application/json:
+            flow:
+              id: '123456789'
+              name: Revenue
+              description: ''
+              type: inflow
+              assetUsefulLife: 0
+              balanceSheet: equity
+              balanceSheetSubcategory: retained-earnings
+              profitLoss: direct
+              profitLossSubcategory: revenue
+              cashFlow: operating
+              pricing:
+                cash:
+                - 0
+                - 120
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                recognition:
+                - 120
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                invoice:
+                - 0
+                - 120
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+              forecast:
+                price:
+                - 120
+                - 123.6
+                - 127.31
+                - 131.13
+                quantity:
+                - 100
+                - 103
+                - 106
+                - 109
+              seasonality:
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+      description: Return Balance Sheet output for a single flow
+      summary: Get Flow Balance Sheet output
+      responses:
+        '200':
+          description: ''
+          schema:
+            allOf:
+            - "$ref": "#/definitions/ReportOutput"
+            - "$ref": "#/definitions/CommonResponse"
+          examples:
+            application/json:
+              txnId: '4815956715381800'
+              datetime: '2019-02-17T16:32:46.449Z'
+              errors: []
+              report:
+              - id: direct
+                title: Direct
+                totalLabel: Total Direct
+                total:
+                - 99999.99
+                - 0
+                - 0
+                items:
+                - id: revenue
+                  title: Revenue
+                  total:
+                  - 99999.99
+                  - 0
+                  - 0
+                  flows:
+                  - id: 48dfd6db-3b90-47aa-97df-a8c6be0685bc
+                    total:
+                    - 99999.99
+                    - 0
+                    - 0
+  "/reporting/cashFlow/flow/{flow_id}":
+    get:
+      operationId: app.api.get_flow_cf_report
+      tags:
+      - reporting
+      consumes:
+      - application/json
+      produces:
+      - application/json
+      parameters:
+      - in: path
+        name: flow_id
+        type: string
+        required: true
+      - in: query
+        name: period
+        type: string
+        description: Indicates if the output should be yearly or monthly
+        default: yearly
+      description: Return Cash Flow output for a single flow
+      summary: Get Flow CashFlow output
+      responses:
+        '200':
+          description: ''
+          schema:
+            allOf:
+            - "$ref": "#/definitions/ReportOutput"
+            - "$ref": "#/definitions/ReportOutput"
+          examples:
+            application/json:
+              txnId: '4815956715381800'
+              datetime: '2019-02-17T16:32:46.449Z'
+              errors: []
+              report:
+              - id: direct
+                title: Direct
+                totalLabel: Total Direct
+                total:
+                - 99999.99
+                - 0
+                - 0
+                items:
+                - id: revenue
+                  title: Revenue
+                  total:
+                  - 99999.99
+                  - 0
+                  - 0
+                  flows:
+                  - id: 48dfd6db-3b90-47aa-97df-a8c6be0685bc
+                    total:
+                    - 99999.99
+                    - 0
+                    - 0
+  "/reporting/cashFlow/flow":
+    post:
+      operationId: app.api.get_flow_cf_report_by_form
+      tags:
+      - reporting
+      consumes:
+      - application/json
+      produces:
+      - application/json
+      parameters:
+      - in: query
+        name: period
+        type: string
+        description: Indicates if the output should be yearly or monthly
+        default: yearly
+      - in: body
+        name: body
+        schema:
+          type: object
+          properties:
+            flow:
+              "$ref": "#/definitions/FlowInput"
+        description: Flow data with pricing, forecast and seasonality
+        x-examples:
+          application/json:
+            flow:
+              id: '123456789'
+              name: Revenue
+              description: ''
+              type: inflow
+              assetUsefulLife: 0
+              balanceSheet: equity
+              balanceSheetSubcategory: retained-earnings
+              profitLoss: direct
+              profitLossSubcategory: revenue
+              cashFlow: operating
+              pricing:
+                cash:
+                - 0
+                - 120
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                recognition:
+                - 120
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                invoice:
+                - 0
+                - 120
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+              forecast:
+                price:
+                - 120
+                - 123.6
+                - 127.31
+                - 131.13
+                quantity:
+                - 100
+                - 103
+                - 106
+                - 109
+              seasonality:
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+      description: Return Cash Flow output for a single flow
+      summary: Get Flow CashFlow output
+      responses:
+        '200':
+          description: ''
+          schema:
+            allOf:
+            - "$ref": "#/definitions/ReportOutput"
+            - "$ref": "#/definitions/ReportOutput"
+          examples:
+            application/json:
+              txnId: '4815956715381800'
+              datetime: '2019-02-17T16:32:46.449Z'
+              errors: []
+              report:
+              - id: direct
+                title: Direct
+                totalLabel: Total Direct
+                total:
+                - 99999.99
+                - 0
+                - 0
+                items:
+                - id: revenue
+                  title: Revenue
+                  total:
+                  - 99999.99
+                  - 0
+                  - 0
+                  flows:
+                  - id: 48dfd6db-3b90-47aa-97df-a8c6be0685bc
+                    total:
+                    - 99999.99
+                    - 0
+                    - 0
+definitions:
+  ReportOutput:
+    title: ReportOutput
+    type: object
+    properties:
+      report:
+        type: array
+        items:
+          "$ref": "#/definitions/ReportOutputCategoryItem"
+  ReportOutputCategoryItem:
+    type: object
+    title: ReportOutputCategoryItem
+    properties:
+      id:
+        type: string
+      title:
+        type: string
+      totalLabel:
+        type: string
+      total:
+        type: array
+        items:
+          type: number
+      items:
+        type: array
+        items:
+          "$ref": "#/definitions/ReportOutputItem"
+    required:
+    - id
+  ReportOutputItem:
+    type: object
+    title: ReportOutputItem
+    properties:
+      id:
+        type: string
+      title:
+        type: string
+      totalLabel:
+        type: string
+      total:
+        type: array
+        items:
+          type: number
+      flows:
+        type: array
+        items:
+          "$ref": "#/definitions/ReportFlow"
+    required:
+    - id
+  ReportFlow:
+    type: object
+    title: ReportFlow
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      type:
+        type: string
+        enum:
+        - inflow
+        - outflow
+      total:
+        type: array
+        items:
+          type: number
+  CommonResponse:
+    type: object
+    title: CommonResponse
+    description: Common body for all responses
+    properties:
+      txnId:
+        type: string
+      datetime:
+        type: string
+      errors:
+        type: array
+        items:
+          type: object
+  ProjectInput:
+    type: object
+    title: ProjectInput
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      startPeriod:
+        type: string
+  FlowInput:
+    type: object
+    title: FlowInput
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      type:
+        type: string
+        enum:
+        - inflow
+        - outflow
+      assetUsefulLife:
+        type: integer
+        default: 0
+      balanceSheet:
+        type: string
+        enum:
+        - assets
+        - liabilities
+        - equity
+      balanceSheetSubcategory:
+        type: string
+        enum:
+          - cash
+          - receivables
+          - prepaid-expenses
+          - accrued-income
+          - work-process
+          - accumulated-depreciation
+          - inventory
+          - securities
+          - other-assets
+          - accrued-expenses,
+          - payables
+          - unearned-income
+          - debt
+          - other-liabilities
+          - retained-earnings
+          - other-equity
+          - funding
+
+      profitLoss:
+        type: string
+        enum:
+        - direct
+        - indirect
+        - taxes
+        - dividend
+        - none
+      profitLossSubcategory:
+        type: string
+        enum:
+        - revenue
+        - cogs
+        - sga
+        - unusual-income
+        - unusual-expense
+        - other-income
+        - other-expense
+        - interest-income
+        - interest-expense
+        - taxes-operating
+        - taxes-financing
+        - taxes-investing
+        - dividends
+        - depreciation
+
+      cashFlow:
+        type: string
+        enum:
+        - operating
+        - investing
+        - financing
+      pricing:
+        type: object
+        properties:
+          cash:
+            type: array
+            format: float
+            items:
+              type: number
+          recognition:
+            type: array
+            format: float
+            items:
+              type: number
+          invoice:
+            type: array
+            format: float
+            items:
+              type: number
+      forecast:
+        type: object
+        properties:
+          price:
+            type: array
+            format: float
+            items:
+              type: number
+          quantity:
+            type: array
+            format: float
+            items:
+              type: number
+      seasonality:
+        type: array
+        format: float
+        items:
+          type: number

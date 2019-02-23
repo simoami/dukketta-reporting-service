@@ -1,0 +1,8 @@
+uvloop==0.12.1
+connexion[aiohttp]
+connexion[swagger-ui]
+aiohttp==3.5.4
+uuid==1.30
+gunicorn
+python-json-logger==0.1.10
+typing-inspect==0.4.0

@@ -1,0 +1,443 @@
+from itertools import zip_longest
+from typing import Sequence
+from src.utils.common import element, diff_month, parse_ymd, find_by_id
+from src.models import InputProjectContainer, InputFlowContainer, Flow, ReportOutput, ReportOutputCategoryItem, \
+    ReportOutputItem, ReportFlow
+
+from src.utils.flow_utils import \
+    pad, \
+    useful_len, \
+    fix_length, \
+    negate_list, \
+    sum_lists, \
+    sum_many_lists, \
+    substract_lists, \
+    add_to_total_with_offset, \
+    cumulative_sum,\
+    apply_growth, \
+    apply_qty, \
+    get_allocation, \
+    apply_seasonality, \
+    round_list, \
+    get_forecast_length, \
+    prune_pricing
+
+class BSService:
+
+    def build_project_report(self, project_container: InputProjectContainer, period: str) -> ReportOutput:
+
+        years_to_forecast = [get_forecast_length(flow) for flow in project_container.flows]
+        years_to_forecast = max(project_container.min_years, *years_to_forecast)
+
+        # 1. initialize the report components (categories and subcategories and zero totals)
+
+        mapping = self.build_report_mapping('monthly', years_to_forecast)
+
+        assets = mapping['assets']['category']
+        liabilities_equity = mapping['liabilities_equity']['category']
+        liabilities = mapping['liabilities_equity']['subcategories']['liabilities']['category']
+        equity = mapping['liabilities_equity']['subcategories']['equity']['category']
+        assets_subcategories = mapping['assets']['subcategories']
+        liabilities_subcategories = mapping['liabilities_equity']['subcategories']['liabilities']['subcategories']
+        equity_subcategories = mapping['liabilities_equity']['subcategories']['equity']['subcategories']
+
+        # 2. build report
+
+        assets.items.extend(assets_subcategories.values())
+        liabilities.items.extend(liabilities_subcategories.values())
+        equity.items.extend(equity_subcategories.values())
+
+        liabilities_equity.items.append(liabilities)
+        liabilities_equity.items.append(equity)
+
+        # 3. Generate report for each flow and aggregate totals
+
+        for flow in project_container.flows:
+
+            # determine project to flow date offset
+            offset = 0
+            if project_container.project.start_period and flow.start_period:
+                d1 = parse_ymd(project_container.project.start_period)
+                d2 = parse_ymd(flow.start_period)
+                offset = diff_month(d2, d1)
+
+            flow_container = InputFlowContainer(min_years=0, flow=flow)
+            # get all monthly periods
+            flow_report = self.build_flow_report(flow_container, period='monthly', total_decimals=8)
+            flow_report_assets = find_by_id(flow_report.report, 'assets')
+            flow_report_liabilities_equity = find_by_id(flow_report.report, 'liabilities-equity')
+            flow_report_liabilities = find_by_id(flow_report_liabilities_equity.items, 'liabilities')
+            flow_report_equity = find_by_id(flow_report_liabilities_equity.items, 'equity')
+
+            # add totals
+            assets.total = add_to_total_with_offset(assets.total, flow_report_assets.total, offset)
+            liabilities_equity.total = add_to_total_with_offset(liabilities_equity.total, flow_report_liabilities_equity.total, offset)
+            liabilities.total = add_to_total_with_offset(liabilities.total, flow_report_liabilities.total, offset)
+            equity.total = add_to_total_with_offset(equity.total, flow_report_equity.total, offset)
+
+            for i, line in enumerate(flow_report_assets.items):
+                assets.items[i].total = add_to_total_with_offset(assets.items[i].total, line.total, offset)
+                assets.items[i].flows.extend(line.flows)
+            for i, line in enumerate(flow_report_liabilities.items):
+                liabilities.items[i].total = add_to_total_with_offset(liabilities.items[i].total, line.total, offset)
+                liabilities.items[i].flows.extend(line.flows)
+            for i, line in enumerate(flow_report_equity.items):
+                equity.items[i].total = add_to_total_with_offset(equity.items[i].total, line.total, offset)
+                equity.items[i].flows.extend(line.flows)
+
+        # crop or aggregate totals to the requested period
+        if period in {'yearly', 'quarterly'}:
+            snapshot_period = (11, 12) if period == 'yearly' else (2, 3)
+            assets.total = round_list(assets.total[snapshot_period[0]::snapshot_period[1]], 0)
+            liabilities_equity.total = round_list(liabilities_equity.total[snapshot_period[0]::snapshot_period[1]], 0)
+            liabilities.total = round_list(liabilities.total[snapshot_period[0]::snapshot_period[1]], 0)
+            equity.total = round_list(equity.total[snapshot_period[0]::snapshot_period[1]], 0)
+            for i, line in enumerate(assets.items):
+                line.total = round_list(line.total[snapshot_period[0]::snapshot_period[1]], 0)
+                for flow in line.flows:
+                    flow.total = round_list(flow.total[snapshot_period[0]::snapshot_period[1]], 0)
+            for i, line in enumerate(liabilities.items):
+                line.total = round_list(line.total[snapshot_period[0]::snapshot_period[1]], 0)
+                for flow in line.flows:
+                    flow.total = round_list(flow.total[snapshot_period[0]::snapshot_period[1]], 0)
+            for i, line in enumerate(equity.items):
+                line.total = round_list(line.total[snapshot_period[0]::snapshot_period[1]], 0)
+                for flow in line.flows:
+                    flow.total = round_list(flow.total[snapshot_period[0]::snapshot_period[1]], 0)
+
+        elif period != 'monthly':
+            start_month = (int(period)-1) * 12
+            end_month = start_month + 12
+            assets.total = round_list(assets.total[start_month:end_month], 0)
+            liabilities_equity.total = round_list(liabilities_equity.total[start_month:end_month], 0)
+            liabilities.total = round_list(liabilities.total[start_month:end_month], 0)
+            equity.total = round_list(equity.total[start_month:end_month], 0)
+            for i, line in enumerate(assets.items):
+                assets.items[i].total = round_list(assets.items[i].total[start_month:end_month], 0)
+                for flow in assets.items[i].flows:
+                    flow.total = round_list(flow.total[start_month:end_month], 0)
+            for i, line in enumerate(liabilities.items):
+                liabilities.items[i].total = round_list(liabilities.items[i].total[start_month:end_month], 0)
+                for flow in liabilities.items[i].flows:
+                    flow.total = round_list(flow.total[start_month:end_month], 0)
+            for i, line in enumerate(equity.items):
+                equity.items[i].total = round_list(equity.items[i].total[start_month:end_month], 0)
+                for flow in equity.items[i].flows:
+                    flow.total = round_list(flow.total[start_month:end_month], 0)
+
+        # 6. serve back the update BS bucket
+
+        return ReportOutput(report=[assets, liabilities_equity])
+
+    def build_flow_report(self, flow_container: InputFlowContainer, period: str, total_decimals: int = 0) -> ReportOutput:
+
+        flow = flow_container.flow
+
+        years_to_forecast = max(flow_container.min_years, get_forecast_length(flow))
+
+        # 1. initialize the report components (categories and subcategories and zero totals)
+
+        mapping = self.build_report_mapping(period, years_to_forecast)
+
+        assets = mapping['assets']['category']
+        liabilities_equity = mapping['liabilities_equity']['category']
+        liabilities = mapping['liabilities_equity']['subcategories']['liabilities']['category']
+        equity = mapping['liabilities_equity']['subcategories']['equity']['category']
+        assets_subcategories = mapping['assets']['subcategories']
+        liabilities_subcategories = mapping['liabilities_equity']['subcategories']['liabilities']['subcategories']
+        equity_subcategories = mapping['liabilities_equity']['subcategories']['equity']['subcategories']
+
+        # 2. do flow calculations
+
+        unit_cash = prune_pricing(flow_container.flow, flow.pricing.cash)
+        unit_recognition = prune_pricing(flow_container.flow, flow.pricing.recognition)
+        unit_invoice = prune_pricing(flow_container.flow, flow.pricing.invoice)
+
+        unit_cash_cumul = cumulative_sum(fix_length(unit_cash, years_to_forecast * 12))
+        unit_recognition_cumul = cumulative_sum(fix_length(unit_recognition, years_to_forecast * 12))
+        unit_invoice_cumul = cumulative_sum(fix_length(unit_invoice, years_to_forecast * 12))
+
+        recog_cash_delta = substract_lists(unit_recognition_cumul, unit_cash_cumul)
+        invoice_cash_delta = substract_lists(unit_invoice_cumul, unit_cash_cumul)
+
+        # cash
+        total_cash = self.get_flow_total(flow_container, unit_cash)
+        total_cash_cumul = cumulative_sum(total_cash)
+
+        # recognition
+        total_recognition = self.get_flow_total(flow_container, unit_recognition)
+
+        # retained earnings
+        total_retained_earnings = cumulative_sum(total_recognition)
+
+        # receivable
+        # unit_receivable = [receivable if receivable > 0 else 0 for receivable in recog_cash_delta]
+        unit_receivable = [-receivable if receivable < 0 and invoice >= recog else 0
+                           for receivable, recog, invoice in
+                           zip_longest(negate_list(invoice_cash_delta),
+                                       negate_list(unit_recognition_cumul),
+                                       negate_list(unit_invoice_cumul),
+                                       fillvalue=0)]
+
+        total_receivable = self.get_flow_total(flow_container, unit_receivable)
+
+        # unearned
+        unit_unearned = [unearned if unearned < 0 else 0 for unearned in recog_cash_delta]
+        total_unearned = self.get_flow_total(flow_container, unit_unearned)
+
+        # payable
+        unit_payable = [payable if payable < 0 and invoice >= recog else 0
+                         for payable, recog, invoice in
+                         zip_longest(invoice_cash_delta, unit_recognition_cumul, unit_invoice_cumul, fillvalue=0)]
+        total_payable = self.get_flow_total(flow_container, unit_payable)
+        # total_payable_cumul = cumulative_sum(total_payable)
+
+        # prepaid
+        unit_prepaid = [-prepaid if prepaid > 0 else 0 for prepaid in recog_cash_delta]
+        total_prepaid = self.get_flow_total(flow_container, unit_prepaid)
+        # total_prepaid_cumul = cumulative_sum(total_prepaid)
+
+        # accrued income
+        unit_accrued_income = [delta if delta > 0 else 0 for delta in recog_cash_delta]
+        unit_accrued_income = substract_lists(unit_accrued_income, unit_receivable)
+        total_accrued_income = self.get_flow_total(flow_container, unit_accrued_income)
+
+        # accrued income
+        unit_accrued_expense = [delta if delta < 0 else 0 for delta in recog_cash_delta]
+        unit_accrued_expense = substract_lists(unit_accrued_expense, unit_payable)
+        total_accrued_expense = self.get_flow_total(flow_container, unit_accrued_expense)
+
+        # depreciation
+        depreciation_start_month = len(unit_recognition)
+        salvage_value = 0
+        asset_useful_life_in_months = flow.asset_useful_life * 12
+        depreciation_per_month = (sum(unit_recognition) - salvage_value) / asset_useful_life_in_months if asset_useful_life_in_months > 0 else 0
+        unit_total_depreciation = pad([depreciation_per_month] * asset_useful_life_in_months, depreciation_start_month)
+        total_depreciation = self.get_flow_total(flow_container, unit_total_depreciation)
+        total_depreciation_cumul = cumulative_sum(total_depreciation)
+
+        # handle total scaling to requested period
+        if period in {'yearly', 'quarterly'}:
+            snapshot_period = (11, 12) if period == 'yearly' else (2, 3)
+            total_cash_cumul = total_cash_cumul[snapshot_period[0]::snapshot_period[1]]
+            total_receivable = total_receivable[snapshot_period[0]::snapshot_period[1]]
+            total_unearned = total_unearned[snapshot_period[0]::snapshot_period[1]]
+            total_payable = total_payable[snapshot_period[0]::snapshot_period[1]]
+            total_retained_earnings = total_retained_earnings[snapshot_period[0]::snapshot_period[1]]
+            total_prepaid = total_prepaid[snapshot_period[0]::snapshot_period[1]]
+            total_accrued_income = total_accrued_income[snapshot_period[0]::snapshot_period[1]]
+            total_accrued_expense = total_accrued_expense[snapshot_period[0]::snapshot_period[1]]
+            total_depreciation_cumul = total_depreciation_cumul[snapshot_period[0]::snapshot_period[1]]
+
+        elif period != 'monthly':
+            start_month = (int(period)-1) * 12
+            end_month = start_month + 12
+            total_cash_cumul = total_cash_cumul[start_month:end_month]
+            total_receivable = total_receivable[start_month:end_month]
+            total_unearned = total_unearned[start_month:end_month]
+            total_payable = total_payable[start_month:end_month]
+            total_retained_earnings = total_retained_earnings[start_month:end_month]
+            total_prepaid = total_prepaid[start_month:end_month]
+            total_accrued_income = total_accrued_income[start_month:end_month]
+            total_accrued_expense = total_accrued_expense[start_month:end_month]
+            total_depreciation_cumul = total_depreciation_cumul[start_month:end_month]
+
+        # 3. update report components with calculation results
+        total = round_list(total_cash_cumul, total_decimals)
+        assets_subcategories['cash'].raw_total = total_cash_cumul
+        assets_subcategories['cash'].total = total
+        assets_subcategories['cash'].flows.append(
+            ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
+        if flow.type == 'inflow':
+            # receivable
+            total = round_list(total_receivable, total_decimals)
+            assets_subcategories['receivable'].raw_total = total_receivable
+            assets_subcategories['receivable'].total = total
+            assets_subcategories['receivable'].flows.append(
+                ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
+            # unearned
+            total = round_list(negate_list(total_unearned), total_decimals)
+            liabilities_subcategories['unearned'].raw_total = negate_list(total_unearned)
+            liabilities_subcategories['unearned'].total = total
+            liabilities_subcategories['unearned'].flows.append(
+                ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
+            # accrued-income
+            total = round_list(total_accrued_income, total_decimals)
+            assets_subcategories['accrued-income'].raw_total = total_accrued_income
+            assets_subcategories['accrued-income'].total = total
+            assets_subcategories['accrued-income'].flows.append(
+                ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
+
+        else:
+            # payable
+            total = round_list(negate_list(total_payable), total_decimals)
+            liabilities_subcategories['payable'].raw_total = negate_list(total_payable)
+            liabilities_subcategories['payable'].total = total
+            liabilities_subcategories['payable'].flows.append(
+                ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
+            # prepaid-expenses or capitalized asset
+            target_subcategory = assets_subcategories['capitalized-assets']\
+                if flow.profit_loss_subcategory == 'depreciation' \
+                else assets_subcategories['prepaid-expenses']
+            total = round_list(negate_list(total_prepaid), total_decimals)
+            target_subcategory.raw_total = negate_list(total_prepaid)
+            target_subcategory.total = total
+            target_subcategory.flows.append(
+                ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
+            # accumulated-depreciation
+            total = round_list(negate_list(total_depreciation_cumul), total_decimals)
+            assets_subcategories['accumulated-depreciation'].raw_total = negate_list(total_depreciation_cumul)
+            assets_subcategories['accumulated-depreciation'].total = total
+            assets_subcategories['accumulated-depreciation'].flows.append(
+                ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
+            # accrued-expense
+            total = round_list(negate_list(total_accrued_expense), total_decimals)
+            liabilities_subcategories['accrued-expense'].raw_total = negate_list(total_accrued_expense)
+            liabilities_subcategories['accrued-expense'].total = total
+            liabilities_subcategories['accrued-expense'].flows.append(
+                ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
+
+        # apply intermediary retained earnings total to selected category
+
+        if flow.balance_sheet and flow.balance_sheet_subcategory:
+            map_to_category = {
+                'assets': assets_subcategories,
+                'liabilities': liabilities_subcategories,
+                'equity': equity_subcategories
+            }
+            target_subcategory = map_to_category[flow.balance_sheet][flow.balance_sheet_subcategory]
+            if target_subcategory:
+                total = round_list(total_retained_earnings, total_decimals)
+                if flow.balance_sheet == 'assets':
+                    total = negate_list(total)
+                target_subcategory.raw_total = total_retained_earnings
+                target_subcategory.total = total
+                target_subcategory.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
+
+        # 4. aggregate subcategories into subtotals
+
+        list_to_aggregate = [o.raw_total for o in assets_subcategories.values()]
+        total = sum_many_lists(*list_to_aggregate)
+        assets.total = round_list(total, total_decimals)
+
+        list_to_aggregate = [o.raw_total for o in liabilities_subcategories.values()]
+        total = sum_many_lists(*list_to_aggregate)
+        liabilities.total = round_list(total, total_decimals)
+        liabilities_equity.total = sum_lists(liabilities_equity.total, total)
+
+        list_to_aggregate = [o.raw_total for o in equity_subcategories.values()]
+        total = sum_many_lists(*list_to_aggregate)
+        equity.total = round_list(total, total_decimals)
+        liabilities_equity.total = sum_lists(liabilities_equity.total, total)
+
+        liabilities_equity.total = round_list(liabilities_equity.total, total_decimals)
+        # liabilities_equity.total = sum_lists(liabilities.total, equity.total)
+
+        # 5. build report
+
+        if flow.profit_loss_subcategory == 'depreciation':
+            del assets_subcategories['prepaid-expenses']
+        else:
+            del assets_subcategories['capitalized-assets']
+
+        assets.items.extend(assets_subcategories.values())
+        liabilities.items.extend(liabilities_subcategories.values())
+        equity.items.extend(equity_subcategories.values())
+
+        liabilities_equity.items.append(liabilities)
+        liabilities_equity.items.append(equity)
+
+        # 6. serve back the update BS bucket
+
+        return ReportOutput(report=[assets, liabilities_equity])
+
+    @staticmethod
+    def get_flow_total(flow_container: InputFlowContainer, pricing: Sequence[float]):
+
+        flow = flow_container.flow
+        years_to_forecast = max(flow_container.min_years, get_forecast_length(flow))
+        trimmed_forecast_price = flow.forecast.price[:useful_len(flow.forecast.price)]
+        # add [0] after trimming list of non-zeros for residual of last year
+        trimmed_forecast_quantity = flow.forecast.quantity[:useful_len(flow.forecast.quantity)]
+        # loop through  useful growth array
+        prior_pricing_with_growth = [0] * years_to_forecast * 12
+        total = [*prior_pricing_with_growth]
+
+        for year in range(years_to_forecast):
+
+            # apply growth
+            pricing_with_growth = apply_growth(prior_pricing_with_growth, pricing,
+                                               trimmed_forecast_price, year)
+            prior_pricing_with_growth = pricing_with_growth
+            qty = element(trimmed_forecast_quantity, year)
+
+            for month in range(12):
+
+                # apply seasonality
+                allocation = get_allocation(flow.seasonality, year * 12 + month)
+                pricing_with_allocation = apply_seasonality(pricing_with_growth, allocation)
+
+                # apply quantity
+                pricing_with_growth_qty = apply_qty(pricing_with_allocation, qty)
+
+                # add to total array
+                total = add_to_total_with_offset(total, pricing_with_growth_qty, year * 12 + month)
+        return total
+
+    @staticmethod
+    def build_report_mapping(period: str, years_to_forecast: int):
+
+        length = years_to_forecast if period == 'yearly' else years_to_forecast * 4 if period == 'quarterly' else years_to_forecast * 12 if period == 'monthly' else 12
+        zero_total = [0] * length
+        mapping = {
+            'assets': {
+                'category': ReportOutputCategoryItem(id='assets', title='Assets', total_label='Total Assets', total=zero_total),
+                'subcategories': {
+                    'cash': ReportOutputItem(id='cash', title='Cash', total=zero_total, raw_total=zero_total),
+                    'receivable': ReportOutputItem(id='receivable', title='Receivable', total=zero_total, raw_total=zero_total),
+                    'prepaid-expenses': ReportOutputItem(id='prepaid-expenses', title='Prepaid Expenses', total=zero_total, raw_total=zero_total),
+                    'accrued-income': ReportOutputItem(id='accrued-income', title='Accrued Income', total=zero_total, raw_total=zero_total),
+                    'capitalized-assets': ReportOutputItem(id='capitalized-assets', title='Capitalized Assets', total=zero_total, raw_total=zero_total),
+                    'work-in-process': ReportOutputItem(id='work-in-process', title='Work In Process', total=zero_total, raw_total=zero_total),
+                    'accumulated-depreciation': ReportOutputItem(id='accumulated-depreciation',
+                                                                 title='Accumulated Depreciation', total=zero_total, raw_total=zero_total),
+                    'inventory': ReportOutputItem(id='inventory', title='Inventory', total=zero_total, raw_total=zero_total),
+                    'securities': ReportOutputItem(id='securities', title='Securities', total=zero_total, raw_total=zero_total),
+                    'other-assets': ReportOutputItem(id='other-assets', title='Other Assets', total=zero_total, raw_total=zero_total)
+                }
+            },
+            'liabilities_equity': {
+                'category': ReportOutputCategoryItem(id='liabilities-equity', title='Liabilities & Equity',
+                                                     total_label='Liabilities & Equity Total', total=zero_total),
+                'subcategories': {
+                    'liabilities': {
+                        'category': ReportOutputCategoryItem(id='liabilities', title='Liabilities', total_label='Total Liabilities',
+                                                             total=zero_total),
+                        'subcategories': {
+                            'accrued-expense': ReportOutputItem(id='accrued-expense', title='Accrued Expense',
+                                                                total=zero_total, raw_total=zero_total),
+                            'payable': ReportOutputItem(id='payable', title='Payable', total=zero_total,
+                                                        raw_total=zero_total),
+                            'unearned': ReportOutputItem(id='unearned', title='Unearned', total=zero_total,
+                                                         raw_total=zero_total),
+                            'debt': ReportOutputItem(id='debt', title='Debt', total=zero_total, raw_total=zero_total),
+                            'other-liabilities': ReportOutputItem(id='other-liabilities', title='Other Liabilities',
+                                                                  total=zero_total, raw_total=zero_total)
+                        }
+                    },
+                    'equity': {
+                        'category': ReportOutputCategoryItem(id='equity', title='Equity', total_label='Total Equity',
+                                                             total=zero_total),
+                        'subcategories': {
+                            'funding': ReportOutputItem(id='funding', title='Funding', total=zero_total,
+                                                        raw_total=zero_total),
+                            'other-equity': ReportOutputItem(id='other-equity', title='Other Equity', total=zero_total,
+                                                             raw_total=zero_total),
+                            'retained-earnings': ReportOutputItem(id='retained-earnings', title='Retained Earnings',
+                                                                  total=zero_total, raw_total=zero_total)
+                        }
+                    }
+                }
+            }
+        }
+        return mapping

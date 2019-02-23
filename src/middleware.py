@@ -1,0 +1,75 @@
+from aiohttp import web
+from typing import Callable
+from aiohttp.web import json_response
+from json import JSONDecodeError
+from http import HTTPStatus
+from timeit import default_timer as timer
+import uuid
+import logging
+from src.models import CommonResponse
+import src.utils.context as context
+
+log = logging.getLogger('app')
+
+
+async def request_id_middleware(app, handler):
+    async def middleware_handler(request):
+        context.set("X-Request-ID", request.headers.get("X-Request-ID", str(uuid.uuid4())))
+        response = await handler(request)
+        response.headers["X-Request-ID"] = context.get("X-Request-ID")
+        return response
+    return middleware_handler
+
+@web.middleware
+async def log_middleware(request, handler):
+
+    start = timer()
+
+    try:
+        req_body = await request.json() if request.has_body else None
+    except JSONDecodeError as e:
+        log.error(e)
+        return json_response(data='Malformed JSON in request body.', status=HTTPStatus.BAD_REQUEST)
+
+    log.info({'type': 'TxnStart',
+              'body': req_body,
+              'cookies': dict(request.cookies),
+              'content-type': request.content_type,
+              'content-length': request.content_length,
+              'headers': dict(request.headers),
+              'method': request.method,
+              'query': dict(request.query),
+              'url': str(request.url)})
+
+    response = await handler(request)
+    body = response.text
+    body_max_len = 128
+    body = (body[:body_max_len] + '...') if len(body) > body_max_len else body
+    end = timer()
+
+    log.info({'type': 'TxnEnd',
+              'duration': round((end - start) * 1000),
+              'body': body,
+              'cookies': dict(response.cookies),
+              'content_type': response.content_type,
+              'content_length': response.content_length,
+              'headers': dict(response.headers),
+              'status_code': response.status})
+
+    return response
+
+@web.middleware
+async def error_middleware(request: web.Request, handler: Callable) -> web.Response:
+    try:
+        response = await handler(request)
+        return response
+
+    except Exception as error:
+        log.exception('{}: {}'.format(type(error), error))
+
+        response = CommonResponse(errors=['{}: {}'.format(type(error), error)])
+        return json_response(response.to_dict(), status=HTTPStatus.INTERNAL_SERVER_ERROR) # raise web.HTTPInternalServerError()
+
+
+def setup_middlewares(app):
+    app.middlewares.extend([request_id_middleware, log_middleware, error_middleware])
