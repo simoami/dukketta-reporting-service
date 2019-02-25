@@ -745,7 +745,7 @@ definitions:
         - direct
         - indirect
         - taxes
-        - dividend
+        - dividends
         - none
       profitLossSubcategory:
         type: string
