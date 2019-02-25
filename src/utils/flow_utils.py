@@ -66,7 +66,7 @@ def useful_len(arr: Iterable[Number]) -> int:
     """
     var = len(arr)
     while var > 0:
-        if arr[var - 1] > 0:
+        if arr[var - 1] != 0:
             break
         var = var - 1
     return var
@@ -160,8 +160,8 @@ def round_list(lst: Sequence[float], precision=2) -> List[float]:
 def get_forecast_length(flow: Flow):
 
     years_to_forecast = useful_len(flow.forecast.quantity)
-    if flow.type == 'outflow':
-        years_to_forecast = max(years_to_forecast, flow.asset_useful_life)
+    # if flow.type == 'outflow':
+        # years_to_forecast = max(years_to_forecast, flow.asset_useful_life)
     return years_to_forecast
 
 
@@ -171,3 +171,8 @@ def prune_pricing(flow: Flow, pricing: Sequence[float]):
     if flow.type == 'outflow':
         return negate_list(trimmed_pricing)
     return trimmed_pricing
+
+
+def zero_list(period: str, years_to_forecast: int):
+    length = years_to_forecast if period == 'yearly' else years_to_forecast * 4 if period == 'quarterly' else years_to_forecast * 12 if period == 'monthly' else 12
+    return [0] * length

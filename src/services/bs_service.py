@@ -1,7 +1,7 @@
 from itertools import zip_longest
 from typing import Sequence
 from src.utils.common import element, diff_month, parse_ymd, find_by_id
-from src.models import InputProjectContainer, InputFlowContainer, Flow, ReportOutput, ReportOutputCategoryItem, \
+from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, ReportOutputCategoryItem, \
     ReportOutputItem, ReportFlow
 
 from src.utils.flow_utils import \
@@ -20,7 +20,8 @@ from src.utils.flow_utils import \
     apply_seasonality, \
     round_list, \
     get_forecast_length, \
-    prune_pricing
+    prune_pricing, \
+    zero_list
 
 class BSService:
 
@@ -158,7 +159,9 @@ class BSService:
         unit_invoice_cumul = cumulative_sum(fix_length(unit_invoice, years_to_forecast * 12))
 
         recog_cash_delta = substract_lists(unit_recognition_cumul, unit_cash_cumul)
+        recog_cash_delta = recog_cash_delta[:useful_len(recog_cash_delta)]
         invoice_cash_delta = substract_lists(unit_invoice_cumul, unit_cash_cumul)
+        invoice_cash_delta = invoice_cash_delta[:useful_len(invoice_cash_delta)]
 
         # cash
         total_cash = self.get_flow_total(flow_container, unit_cash)
@@ -178,24 +181,24 @@ class BSService:
                                        negate_list(unit_recognition_cumul),
                                        negate_list(unit_invoice_cumul),
                                        fillvalue=0)]
-
+        unit_receivable = unit_receivable[:useful_len(unit_receivable)]
         total_receivable = self.get_flow_total(flow_container, unit_receivable)
 
         # unearned
         unit_unearned = [unearned if unearned < 0 else 0 for unearned in recog_cash_delta]
+        unit_unearned = unit_unearned[:useful_len(unit_unearned)]
         total_unearned = self.get_flow_total(flow_container, unit_unearned)
 
         # payable
         unit_payable = [payable if payable < 0 and invoice >= recog else 0
                          for payable, recog, invoice in
                          zip_longest(invoice_cash_delta, unit_recognition_cumul, unit_invoice_cumul, fillvalue=0)]
+        unit_payable = unit_payable[:useful_len(unit_payable)]
         total_payable = self.get_flow_total(flow_container, unit_payable)
-        # total_payable_cumul = cumulative_sum(total_payable)
 
         # prepaid
         unit_prepaid = [-prepaid if prepaid > 0 else 0 for prepaid in recog_cash_delta]
         total_prepaid = self.get_flow_total(flow_container, unit_prepaid)
-        # total_prepaid_cumul = cumulative_sum(total_prepaid)
 
         # accrued income
         unit_accrued_income = [delta if delta > 0 else 0 for delta in recog_cash_delta]
@@ -208,28 +211,29 @@ class BSService:
         total_accrued_expense = self.get_flow_total(flow_container, unit_accrued_expense)
 
         # depreciation
-        depreciation_start_month = len(unit_recognition)
-        salvage_value = 0
-        asset_useful_life_in_months = flow.asset_useful_life * 12
-        depreciation_per_month = (sum(unit_recognition) - salvage_value) / asset_useful_life_in_months if asset_useful_life_in_months > 0 else 0
-        unit_total_depreciation = pad([depreciation_per_month] * asset_useful_life_in_months, depreciation_start_month)
-        total_depreciation = self.get_flow_total(flow_container, unit_total_depreciation)
-        total_depreciation_cumul = cumulative_sum(total_depreciation)
+        # depreciation_start_month = len(unit_recognition)
+        # salvage_value = 0
+        # asset_useful_life_in_months = flow.asset_useful_life * 12
+        # depreciation_per_month = (sum(unit_recognition) - salvage_value) / asset_useful_life_in_months if asset_useful_life_in_months > 0 else 0
+        # unit_total_depreciation = pad([depreciation_per_month] * asset_useful_life_in_months, depreciation_start_month)
+        # total_depreciation = self.get_flow_total(flow_container, unit_total_depreciation)
+        # total_depreciation_cumul = cumulative_sum(total_depreciation)
 
         # handle total scaling to requested period
-        if period in {'yearly', 'quarterly'}:
-            snapshot_period = (11, 12) if period == 'yearly' else (2, 3)
-            total_cash_cumul = total_cash_cumul[snapshot_period[0]::snapshot_period[1]]
-            total_receivable = total_receivable[snapshot_period[0]::snapshot_period[1]]
-            total_unearned = total_unearned[snapshot_period[0]::snapshot_period[1]]
-            total_payable = total_payable[snapshot_period[0]::snapshot_period[1]]
-            total_retained_earnings = total_retained_earnings[snapshot_period[0]::snapshot_period[1]]
-            total_prepaid = total_prepaid[snapshot_period[0]::snapshot_period[1]]
-            total_accrued_income = total_accrued_income[snapshot_period[0]::snapshot_period[1]]
-            total_accrued_expense = total_accrued_expense[snapshot_period[0]::snapshot_period[1]]
-            total_depreciation_cumul = total_depreciation_cumul[snapshot_period[0]::snapshot_period[1]]
+        if period in {'yearly', 'quarterly', 'monthly'}:
+            snapshot_period = (11, 12, 1) if period == 'yearly' else (2, 3, 4) if period == 'quarterly' else (0, 1, 12)
+            length_in_years_or_quarters = years_to_forecast * snapshot_period[2]
+            total_cash_cumul = fix_length(total_cash_cumul[snapshot_period[0]::snapshot_period[1]], length_in_years_or_quarters)
+            total_receivable = fix_length(total_receivable[snapshot_period[0]::snapshot_period[1]], length_in_years_or_quarters)
+            total_unearned = fix_length(total_unearned[snapshot_period[0]::snapshot_period[1]], length_in_years_or_quarters)
+            total_payable = fix_length(total_payable[snapshot_period[0]::snapshot_period[1]], length_in_years_or_quarters)
+            total_retained_earnings = fix_length(total_retained_earnings[snapshot_period[0]::snapshot_period[1]], length_in_years_or_quarters)
+            total_prepaid = fix_length(total_prepaid[snapshot_period[0]::snapshot_period[1]], length_in_years_or_quarters)
+            total_accrued_income = fix_length(total_accrued_income[snapshot_period[0]::snapshot_period[1]], length_in_years_or_quarters)
+            total_accrued_expense = fix_length(total_accrued_expense[snapshot_period[0]::snapshot_period[1]], length_in_years_or_quarters)
+            # total_depreciation_cumul = fix_length(total_depreciation_cumul[snapshot_period[0]::snapshot_period[1]], length_in_years_or_quarters)
 
-        elif period != 'monthly':
+        else:
             start_month = (int(period)-1) * 12
             end_month = start_month + 12
             total_cash_cumul = total_cash_cumul[start_month:end_month]
@@ -240,7 +244,7 @@ class BSService:
             total_prepaid = total_prepaid[start_month:end_month]
             total_accrued_income = total_accrued_income[start_month:end_month]
             total_accrued_expense = total_accrued_expense[start_month:end_month]
-            total_depreciation_cumul = total_depreciation_cumul[start_month:end_month]
+            # total_depreciation_cumul = total_depreciation_cumul[start_month:end_month]
 
         # 3. update report components with calculation results
         total = round_list(total_cash_cumul, total_decimals)
@@ -284,12 +288,12 @@ class BSService:
             target_subcategory.total = total
             target_subcategory.flows.append(
                 ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
-            # accumulated-depreciation
-            total = round_list(negate_list(total_depreciation_cumul), total_decimals)
-            assets_subcategories['accumulated-depreciation'].raw_total = negate_list(total_depreciation_cumul)
-            assets_subcategories['accumulated-depreciation'].total = total
-            assets_subcategories['accumulated-depreciation'].flows.append(
-                ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
+            # # accumulated-depreciation
+            # total = round_list(negate_list(total_depreciation_cumul), total_decimals)
+            # assets_subcategories['accumulated-depreciation'].raw_total = negate_list(total_depreciation_cumul)
+            # assets_subcategories['accumulated-depreciation'].total = total
+            # assets_subcategories['accumulated-depreciation'].flows.append(
+            #     ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
             # accrued-expense
             total = round_list(negate_list(total_accrued_expense), total_decimals)
             liabilities_subcategories['accrued-expense'].raw_total = negate_list(total_accrued_expense)
@@ -331,7 +335,6 @@ class BSService:
         liabilities_equity.total = sum_lists(liabilities_equity.total, total)
 
         liabilities_equity.total = round_list(liabilities_equity.total, total_decimals)
-        # liabilities_equity.total = sum_lists(liabilities.total, equity.total)
 
         # 5. build report
 
@@ -387,8 +390,8 @@ class BSService:
     @staticmethod
     def build_report_mapping(period: str, years_to_forecast: int):
 
-        length = years_to_forecast if period == 'yearly' else years_to_forecast * 4 if period == 'quarterly' else years_to_forecast * 12 if period == 'monthly' else 12
-        zero_total = [0] * length
+        zero_total = zero_list(period, years_to_forecast)
+
         mapping = {
             'assets': {
                 'category': ReportOutputCategoryItem(id='assets', title='Assets', total_label='Total Assets', total=zero_total),
@@ -398,9 +401,9 @@ class BSService:
                     'prepaid-expenses': ReportOutputItem(id='prepaid-expenses', title='Prepaid Expenses', total=zero_total, raw_total=zero_total),
                     'accrued-income': ReportOutputItem(id='accrued-income', title='Accrued Income', total=zero_total, raw_total=zero_total),
                     'capitalized-assets': ReportOutputItem(id='capitalized-assets', title='Capitalized Assets', total=zero_total, raw_total=zero_total),
-                    'work-in-process': ReportOutputItem(id='work-in-process', title='Work In Process', total=zero_total, raw_total=zero_total),
-                    'accumulated-depreciation': ReportOutputItem(id='accumulated-depreciation',
-                                                                 title='Accumulated Depreciation', total=zero_total, raw_total=zero_total),
+                    # 'work-in-process': ReportOutputItem(id='work-in-process', title='Work In Process', total=zero_total, raw_total=zero_total),
+                    # 'accumulated-depreciation': ReportOutputItem(id='accumulated-depreciation',
+                    #                                              title='Accumulated Depreciation', total=zero_total, raw_total=zero_total),
                     'inventory': ReportOutputItem(id='inventory', title='Inventory', total=zero_total, raw_total=zero_total),
                     'securities': ReportOutputItem(id='securities', title='Securities', total=zero_total, raw_total=zero_total),
                     'other-assets': ReportOutputItem(id='other-assets', title='Other Assets', total=zero_total, raw_total=zero_total)

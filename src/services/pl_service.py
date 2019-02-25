@@ -5,6 +5,7 @@ from src.models import InputProjectContainer, InputFlowContainer, Flow, ReportOu
 
 from src.utils.flow_utils import \
     useful_len, \
+    fix_length, \
     aggregate_to_yearly, \
     aggregate_to_quarterly, \
     add_to_total_with_offset, \
@@ -14,7 +15,8 @@ from src.utils.flow_utils import \
     apply_seasonality, \
     round_list, \
     get_forecast_length, \
-    prune_pricing
+    prune_pricing, \
+    zero_list
 
 
 class PLService:
@@ -136,6 +138,8 @@ class PLService:
 
         years_to_forecast = max(flow_container.min_years, get_forecast_length(flow))
 
+        zero_total = zero_list(period, years_to_forecast)
+
         # 1. initialize the report components (categories and subcategories and zero totals)
 
         mapping = self.build_report_mapping(period, years_to_forecast)
@@ -162,22 +166,23 @@ class PLService:
 
         # 3. do flow calculations
 
-        unit_recognition = prune_pricing(flow_container.flow, flow.pricing.recognition)
-
-        # recognition
-        total_recognition = self.get_flow_total(flow_container, unit_recognition)
-
         # retained earnings
-        total_retained_earnings = total_recognition
+        total_retained_earnings = zero_total
+        if flow.balance_sheet_subcategory == 'retained-earnings':
+            unit_recognition = prune_pricing(flow_container.flow, flow.pricing.recognition)
+            total_retained_earnings = self.get_flow_total(flow_container, unit_recognition)
 
         # handle total scaling to requested period
         if period == 'yearly':
-            total_retained_earnings = aggregate_to_yearly(total_recognition)
+            total_retained_earnings = fix_length(aggregate_to_yearly(total_retained_earnings), years_to_forecast)
 
         elif period == 'quarterly':
-            total_retained_earnings = aggregate_to_quarterly(total_recognition)
+            total_retained_earnings = fix_length(aggregate_to_quarterly(total_retained_earnings), years_to_forecast * 4)
 
-        elif period != 'monthly':
+        elif period == 'monthly':
+            total_retained_earnings = fix_length(total_retained_earnings, years_to_forecast * 12)
+
+        else:
             start_month = (int(period)-1) * 12
             end_month = start_month + 12
             total_retained_earnings = total_retained_earnings[start_month:end_month]
@@ -194,8 +199,8 @@ class PLService:
                 'dividends': dividends_subcategories
             }
             target_category = mapping[flow.profit_loss]['category']
-            target_subcategory = map_to_subcategory[flow.profit_loss][flow.profit_loss_subcategory]
-            if target_subcategory:
+            if flow.profit_loss_subcategory in map_to_subcategory[flow.profit_loss]:
+                target_subcategory = map_to_subcategory[flow.profit_loss][flow.profit_loss_subcategory]
                 total = round_list(total_retained_earnings, total_decimals)
                 target_subcategory.raw_total = total_retained_earnings
                 target_subcategory.total = total
@@ -240,8 +245,7 @@ class PLService:
     @staticmethod
     def build_report_mapping(period: str, years_to_forecast: int):
 
-        length = years_to_forecast if period == 'yearly' else years_to_forecast * 4 if period == 'quarterly' else years_to_forecast * 12 if period == 'monthly' else 12
-        zero_total = [0] * length
+        zero_total = zero_list(period, years_to_forecast)
 
         mapping = {
             'direct': {

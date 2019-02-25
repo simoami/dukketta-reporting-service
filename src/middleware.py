@@ -1,7 +1,7 @@
 from aiohttp import web
 from typing import Callable
 from aiohttp.web import json_response
-from json import JSONDecodeError
+from json import JSONDecodeError, loads
 from http import HTTPStatus
 from timeit import default_timer as timer
 import uuid
@@ -19,6 +19,7 @@ async def request_id_middleware(app, handler):
         response.headers["X-Request-ID"] = context.get("X-Request-ID")
         return response
     return middleware_handler
+
 
 @web.middleware
 async def log_middleware(request, handler):
@@ -58,17 +59,27 @@ async def log_middleware(request, handler):
 
     return response
 
+
 @web.middleware
 async def error_middleware(request: web.Request, handler: Callable) -> web.Response:
     try:
         response = await handler(request)
+        if response.status >= 400:
+            error_message = loads(response.body)
+            error = Exception(error_message['detail'])
+            return handle_connexion_error(error, response.status)
         return response
 
     except Exception as error:
-        log.exception('{}: {}'.format(type(error), error))
+        return handle_connexion_error(error, HTTPStatus.INTERNAL_SERVER_ERROR)
 
-        response = CommonResponse(errors=['{}: {}'.format(type(error), error)])
-        return json_response(response.to_dict(), status=HTTPStatus.INTERNAL_SERVER_ERROR) # raise web.HTTPInternalServerError()
+
+def handle_connexion_error(error, status):
+    log.exception('{}: {}'.format(type(error), error))
+
+    response = CommonResponse(errors=['{}: {}'.format(type(error), error)])
+    return json_response(response.to_dict(),
+                         status=status)
 
 
 def setup_middlewares(app):

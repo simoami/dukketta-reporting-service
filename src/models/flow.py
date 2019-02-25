@@ -220,8 +220,8 @@ class Flow(BaseModel):
 
     @balance_sheet_subcategory.setter
     def balance_sheet_subcategory(self, balance_sheet_subcategory):
-        allowed_values = ['cash', 'receivables', 'prepaid-expenses', 'accrued-income', 'work-process',
-                          'accumulated-depreciation', 'inventory', 'securities', 'other-assets', 'accrued-expenses',
+        allowed_values = ['cash', 'receivables', 'prepaid-expenses', 'accrued-income',
+                          'inventory', 'securities', 'other-assets', 'accrued-expenses',
                           'payables', 'unearned-income', 'debt', 'other-liabilities', 'retained-earnings',
                           'other-equity', 'funding']
         if balance_sheet_subcategory not in allowed_values:

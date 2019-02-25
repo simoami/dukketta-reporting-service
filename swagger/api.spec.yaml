@@ -750,6 +750,7 @@ definitions:
       profitLossSubcategory:
         type: string
         enum:
+        - ''
         - revenue
         - cogs
         - sga

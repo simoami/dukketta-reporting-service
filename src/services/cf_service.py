@@ -1,10 +1,11 @@
 from typing import Sequence
 from src.utils.common import element, diff_month, parse_ymd, find_by_id
-from src.models import InputProjectContainer, InputFlowContainer, Flow, ReportOutput, ReportOutputCategoryItem, \
+from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, ReportOutputCategoryItem, \
     ReportOutputItem, ReportFlow
 
 from src.utils.flow_utils import \
     useful_len, \
+    fix_length, \
     aggregate_to_yearly, \
     aggregate_to_quarterly, \
     add_to_total_with_offset, \
@@ -14,7 +15,8 @@ from src.utils.flow_utils import \
     apply_seasonality, \
     round_list, \
     get_forecast_length, \
-    prune_pricing
+    prune_pricing, \
+    zero_list
 
 
 class CFService:
@@ -28,25 +30,19 @@ class CFService:
 
         mapping = self.build_report_mapping('monthly', years_to_forecast)
 
-        direct = mapping['direct']['category']
-        indirect = mapping['indirect']['category']
-        non_operating = mapping['non-operating']['category']
-        taxes = mapping['taxes']['category']
-        dividends = mapping['dividends']['category']
+        operating = mapping['operating']['category']
+        investing = mapping['investing']['category']
+        financing = mapping['financing']['category']
 
-        direct_subcategories = mapping['direct']['subcategories']
-        indirect_subcategories = mapping['indirect']['subcategories']
-        non_operating_subcategories = mapping['non-operating']['subcategories']
-        taxes_subcategories = mapping['taxes']['subcategories']
-        dividends_subcategories = mapping['dividends']['subcategories']
+        operating_subcategories = mapping['operating']['subcategories']
+        investing_subcategories = mapping['investing']['subcategories']
+        financing_subcategories = mapping['financing']['subcategories']
 
         # 2. build report
 
-        direct.items.extend(direct_subcategories.values())
-        indirect.items.extend(indirect_subcategories.values())
-        non_operating.items.extend(non_operating_subcategories.values())
-        taxes.items.extend(taxes_subcategories.values())
-        dividends.items.extend(dividends_subcategories.values())
+        operating.items.extend(operating_subcategories.values())
+        investing.items.extend(investing_subcategories.values())
+        financing.items.extend(financing_subcategories.values())
 
         # 3. Generate report for each flow and aggregate totals
 
@@ -62,46 +58,32 @@ class CFService:
             flow_container = InputFlowContainer(min_years=0, flow=flow)
             # get all monthly periods
             flow_report = self.build_flow_report(flow_container, period='monthly', total_decimals=8)
-            flow_report_direct = find_by_id(flow_report.report, 'direct')
-            flow_report_indirect = find_by_id(flow_report.report, 'indirect')
-            flow_report_non_operating = find_by_id(flow_report.report, 'non-operating')
-            flow_report_taxes = find_by_id(flow_report.report, 'taxes')
-            flow_report_dividends = find_by_id(flow_report.report, 'dividends')
+            flow_report_operating = find_by_id(flow_report.report, 'operating')
+            flow_report_investing = find_by_id(flow_report.report, 'investing')
+            flow_report_financing = find_by_id(flow_report.report, 'financing')
 
             # add totals
-            if flow_report_direct:
-                direct.total = add_to_total_with_offset(direct.total, flow_report_direct.total, offset)
-                for i, line in enumerate(flow_report_direct.items):
-                    direct.items[i].total = add_to_total_with_offset(direct.items[i].total, line.total, offset)
-                    direct.items[i].flows.extend(line.flows)
+            if flow_report_operating:
+                operating.total = add_to_total_with_offset(operating.total, flow_report_operating.total, offset)
+                for i, line in enumerate(flow_report_operating.items):
+                    operating.items[i].total = add_to_total_with_offset(operating.items[i].total, line.total, offset)
+                    operating.items[i].flows.extend(line.flows)
 
-            if flow_report_indirect:
-                indirect.total = add_to_total_with_offset(indirect.total, flow_report_indirect.total, offset)
-                for i, line in enumerate(flow_report_indirect.items):
-                    indirect.items[i].total = add_to_total_with_offset(indirect.items[i].total, line.total, offset)
-                    indirect.items[i].flows.extend(line.flows)
+            if flow_report_investing:
+                investing.total = add_to_total_with_offset(investing.total, flow_report_investing.total, offset)
+                for i, line in enumerate(flow_report_investing.items):
+                    investing.items[i].total = add_to_total_with_offset(investing.items[i].total, line.total, offset)
+                    investing.items[i].flows.extend(line.flows)
 
-            if flow_report_non_operating:
-                non_operating.total = add_to_total_with_offset(non_operating.total, flow_report_non_operating.total, offset)
-                for i, line in enumerate(flow_report_non_operating.items):
-                    non_operating.items[i].total = add_to_total_with_offset(non_operating.items[i].total, line.total, offset)
-                    indirect.items[i].flows.extend(line.flows)
-
-            if flow_report_taxes:
-                taxes.total = add_to_total_with_offset(taxes.total, flow_report_taxes.total, offset)
-                for i, line in enumerate(flow_report_taxes.items):
-                    taxes.items[i].total = add_to_total_with_offset(taxes.items[i].total, line.total, offset)
-                    taxes.items[i].flows.extend(line.flows)
-
-            if flow_report_dividends:
-                dividends.total = add_to_total_with_offset(dividends.total, flow_report_dividends.total, offset)
-                for i, line in enumerate(flow_report_taxes.items):
-                    dividends.items[i].total = add_to_total_with_offset(dividends.items[i].total, line.total, offset)
-                    dividends.items[i].flows.extend(line.flows)
+            if flow_report_financing:
+                financing.total = add_to_total_with_offset(financing.total, flow_report_financing.total, offset)
+                for i, line in enumerate(flow_report_financing.items):
+                    financing.items[i].total = add_to_total_with_offset(financing.items[i].total, line.total, offset)
+                    financing.items[i].flows.extend(line.flows)
 
         # crop or aggregate totals to the requested period
         if period == 'yearly':
-            for category in [direct, indirect, non_operating, taxes, dividends]:
+            for category in [operating, investing, financing]:
                 category.total = round_list(aggregate_to_yearly(category.total), 0)
                 for i, line in enumerate(category.items):
                     line.total = round_list(aggregate_to_yearly(line.total), 0)
@@ -109,7 +91,7 @@ class CFService:
                         flow.total = round_list(aggregate_to_yearly(flow.total), 0)
 
         elif period == 'quarterly':
-            for category in [direct, indirect, non_operating, taxes, dividends]:
+            for category in [operating, investing, financing]:
                 category.total = round_list(aggregate_to_quarterly(category.total), 0)
                 for i, line in enumerate(category.items):
                     line.total = round_list(aggregate_to_quarterly(line.total), 0)
@@ -119,7 +101,7 @@ class CFService:
         elif period != 'monthly':
             start_month = (int(period)-1) * 12
             end_month = start_month + 12
-            for category in [direct, indirect, non_operating, taxes, dividends]:
+            for category in [operating, investing, financing]:
                 category.total = round_list(category.total[start_month:end_month], 0)
                 for i, line in enumerate(category.items):
                     line.total = round_list(line.total[start_month:end_month], 0)
@@ -128,7 +110,7 @@ class CFService:
 
         # 6. serve back the update BS bucket
 
-        return ReportOutput(report=[direct, indirect, non_operating, taxes, dividends])
+        return ReportOutput(report=[operating, investing, financing])
 
     def build_flow_report(self, flow_container: InputFlowContainer, period: str, total_decimals: int = 0) -> ReportOutput:
 
@@ -140,67 +122,64 @@ class CFService:
 
         mapping = self.build_report_mapping(period, years_to_forecast)
 
-        direct = mapping['direct']['category']
-        indirect = mapping['indirect']['category']
-        non_operating = mapping['non-operating']['category']
-        taxes = mapping['taxes']['category']
-        dividends = mapping['dividends']['category']
+        operating = mapping['operating']['category']
+        investing = mapping['investing']['category']
+        financing = mapping['financing']['category']
 
-        direct_subcategories = mapping['direct']['subcategories']
-        indirect_subcategories = mapping['indirect']['subcategories']
-        non_operating_subcategories = mapping['non-operating']['subcategories']
-        taxes_subcategories = mapping['taxes']['subcategories']
-        dividends_subcategories = mapping['dividends']['subcategories']
+        operating_subcategories = mapping['operating']['subcategories']
+        investing_subcategories = mapping['investing']['subcategories']
+        financing_subcategories = mapping['financing']['subcategories']
 
         # 2. build report
 
-        direct.items.extend(direct_subcategories.values())
-        indirect.items.extend(indirect_subcategories.values())
-        non_operating.items.extend(non_operating_subcategories.values())
-        taxes.items.extend(taxes_subcategories.values())
-        dividends.items.extend(dividends_subcategories.values())
+        operating.items.extend(operating_subcategories.values())
+        investing.items.extend(investing_subcategories.values())
+        financing.items.extend(financing_subcategories.values())
 
         # 3. do flow calculations
 
-        unit_recognition = prune_pricing(flow_container.flow, flow.pricing.recognition)
 
-        # recognition
-        total_recognition = self.get_flow_total(flow_container, unit_recognition)
-
-        # retained earnings
-        total_retained_earnings = total_recognition
+        # cash
+        unit_cash = prune_pricing(flow_container.flow, flow.pricing.cash)
+        total_cash = self.get_flow_total(flow_container, unit_cash)
 
         # handle total scaling to requested period
         if period == 'yearly':
-            total_retained_earnings = aggregate_to_yearly(total_recognition)
+            total_cash = fix_length(aggregate_to_yearly(total_cash), years_to_forecast)
 
         elif period == 'quarterly':
-            total_retained_earnings = aggregate_to_quarterly(total_recognition)
+            total_cash = fix_length(aggregate_to_quarterly(total_cash), years_to_forecast * 4)
 
-        elif period != 'monthly':
+        elif period == 'monthly':
+            total_cash = fix_length(total_cash, years_to_forecast * 12)
+
+        else:
             start_month = (int(period)-1) * 12
             end_month = start_month + 12
-            total_retained_earnings = total_retained_earnings[start_month:end_month]
+            total_cash = total_cash[start_month:end_month]
 
         # 3. apply retained earnings total to selected category
 
-        target_category = None
-        if flow.profit_loss != 'none' and flow.profit_loss_subcategory:
-            map_to_subcategory = {
-                'direct': direct_subcategories,
-                'indirect': indirect_subcategories,
-                'non-operating': non_operating_subcategories,
-                'taxes': taxes_subcategories,
-                'dividends': dividends_subcategories
-            }
-            target_category = mapping[flow.profit_loss]['category']
-            target_subcategory = map_to_subcategory[flow.profit_loss][flow.profit_loss_subcategory]
-            if target_subcategory:
-                total = round_list(total_retained_earnings, total_decimals)
-                target_subcategory.raw_total = total_retained_earnings
-                target_subcategory.total = total
-                target_category.total = total
-                target_subcategory.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
+        map_to_custom_subcategory = {
+            'depreciation': 'capital-expenditure'
+        }
+        target_category = mapping[flow.cash_flow]['category']
+        target_subcategories = mapping[flow.cash_flow]['subcategories']
+        subcategory_name = flow.profit_loss_subcategory or flow.balance_sheet_subcategory
+
+        target_subcategory = None
+
+        if subcategory_name in map_to_custom_subcategory and map_to_custom_subcategory[subcategory_name] in target_subcategories:
+            target_subcategory = target_subcategories[map_to_custom_subcategory[subcategory_name]]
+        elif subcategory_name in target_subcategories:
+            target_subcategory = target_subcategories[subcategory_name]
+
+        if target_subcategory:
+            total = round_list(total_cash, total_decimals)
+            target_subcategory.raw_total = total_cash
+            target_subcategory.total = total
+            target_category.total = total
+            target_subcategory.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
 
         return ReportOutput(report=[target_category])
 
@@ -240,8 +219,7 @@ class CFService:
     @staticmethod
     def build_report_mapping(period: str, years_to_forecast: int):
 
-        length = years_to_forecast if period == 'yearly' else years_to_forecast * 4 if period == 'quarterly' else years_to_forecast * 12 if period == 'monthly' else 12
-        zero_total = [0] * length
+        zero_total = zero_list(period, years_to_forecast)
 
         mapping = {
             'operating': {
@@ -268,11 +246,10 @@ class CFService:
                     'interest-expense': ReportOutputItem(id='interest-expense', title='Interest Expense', total=zero_total, raw_total=zero_total),
                     'other-income': ReportOutputItem(id='other-income', title='Other Income', total=zero_total, raw_total=zero_total),
                     'other-expense': ReportOutputItem(id='other-expense', title='Other Expense', total=zero_total, raw_total=zero_total),
-                    'non-operating-interest-income': ReportOutputItem(id='non-operating-interest-income', title='Interest Income', total=zero_total, raw_total=zero_total),
-                    'non-operating-interest-expense': ReportOutputItem(id='non-operating-interest-expense', title='Interest Expense', total=zero_total, raw_total=zero_total),
                     'securities': ReportOutputItem(id='securities', title='Securities', total=zero_total, raw_total=zero_total),
                     'other-assets': ReportOutputItem(id='other-assets', title='Other Assets', total=zero_total, raw_total=zero_total),
                     'other-liabilities': ReportOutputItem(id='other-liabilities', title='Other Liabilities', total=zero_total, raw_total=zero_total),
+                    'other-equity': ReportOutputItem(id='other-equity', title='Other Equity', total=zero_total, raw_total=zero_total),
                     'taxes-investing': ReportOutputItem(id='taxes-investing', title='Investing Taxes', total=zero_total, raw_total=zero_total)
                 }
             },
@@ -283,15 +260,14 @@ class CFService:
                     'interest-expense': ReportOutputItem(id='interest-expense', title='Interest Expense', total=zero_total, raw_total=zero_total),
                     'other-income': ReportOutputItem(id='other-income', title='Other Income', total=zero_total, raw_total=zero_total),
                     'other-expense': ReportOutputItem(id='other-expense', title='Other Expense', total=zero_total, raw_total=zero_total),
-                    'non-operating-interest-income': ReportOutputItem(id='non-operating-interest-income', title='Interest Income', total=zero_total, raw_total=zero_total),
-                    'non-operating-interest-expense': ReportOutputItem(id='non-operating-interest-expense', title='Interest Expense', total=zero_total, raw_total=zero_total),
                     'securities': ReportOutputItem(id='securities', title='Securities', total=zero_total, raw_total=zero_total),
                     'other-assets': ReportOutputItem(id='other-assets', title='Other Assets', total=zero_total, raw_total=zero_total),
                     'other-liabilities': ReportOutputItem(id='other-liabilities', title='Other Liabilities', total=zero_total, raw_total=zero_total),
-                    'taxes-financing': ReportOutputItem(id='taxes-financing', title='Financing Taxes', total=zero_total, raw_total=zero_total),
+                    'other-equity': ReportOutputItem(id='other-equity', title='Other Equity', total=zero_total, raw_total=zero_total),
                     'funding': ReportOutputItem(id='funding', title='Funding', total=zero_total, raw_total=zero_total),
                     'dividends': ReportOutputItem(id='dividends', title='Dividends', total=zero_total, raw_total=zero_total),
                     'debt': ReportOutputItem(id='debt', title='Debt', total=zero_total, raw_total=zero_total),
+                    'taxes-financing': ReportOutputItem(id='taxes-financing', title='Financing Taxes', total=zero_total, raw_total=zero_total),
                 }
             }
         }
