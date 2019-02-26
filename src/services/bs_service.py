@@ -87,8 +87,9 @@ class BSService:
                 equity.items[i].flows.extend(line.flows)
 
         # crop or aggregate totals to the requested period
-        if period in {'yearly', 'quarterly'}:
-            snapshot_period = (11, 12) if period == 'yearly' else (2, 3)
+        if period in {'yearly', 'quarterly', 'monthly'}:
+            snapshot_period = (11, 12) if period == 'yearly' else (2, 3) if period == 'quarterly' else (0, 1)
+            len = years_to_forecast if period == 'yearly' else years_to_forecast * 4 if period == 'quarterly' else years_to_forecast * 12
             assets.total = round_list(assets.total[snapshot_period[0]::snapshot_period[1]], 0)
             liabilities_equity.total = round_list(liabilities_equity.total[snapshot_period[0]::snapshot_period[1]], 0)
             liabilities.total = round_list(liabilities.total[snapshot_period[0]::snapshot_period[1]], 0)
@@ -96,35 +97,36 @@ class BSService:
             for i, line in enumerate(assets.items):
                 line.total = round_list(line.total[snapshot_period[0]::snapshot_period[1]], 0)
                 for flow in line.flows:
-                    flow.total = round_list(flow.total[snapshot_period[0]::snapshot_period[1]], 0)
+                    flow.total = fix_length(round_list(flow.total[snapshot_period[0]::snapshot_period[1]], 0), len)
             for i, line in enumerate(liabilities.items):
                 line.total = round_list(line.total[snapshot_period[0]::snapshot_period[1]], 0)
                 for flow in line.flows:
-                    flow.total = round_list(flow.total[snapshot_period[0]::snapshot_period[1]], 0)
+                    flow.total = fix_length(round_list(flow.total[snapshot_period[0]::snapshot_period[1]], 0), len)
             for i, line in enumerate(equity.items):
                 line.total = round_list(line.total[snapshot_period[0]::snapshot_period[1]], 0)
                 for flow in line.flows:
-                    flow.total = round_list(flow.total[snapshot_period[0]::snapshot_period[1]], 0)
+                    flow.total = fix_length(round_list(flow.total[snapshot_period[0]::snapshot_period[1]], 0), len)
 
-        elif period != 'monthly':
-            start_month = (int(period)-1) * 12
-            end_month = start_month + 12
-            assets.total = round_list(assets.total[start_month:end_month], 0)
-            liabilities_equity.total = round_list(liabilities_equity.total[start_month:end_month], 0)
-            liabilities.total = round_list(liabilities.total[start_month:end_month], 0)
-            equity.total = round_list(equity.total[start_month:end_month], 0)
+        else:
+            len = 12
+            start_month = (int(period)-1) * len
+            # end_month = start_month + len
+            assets.total = fix_length(round_list(assets.total[start_month:], 0), len)
+            liabilities_equity.total = fix_length(round_list(liabilities_equity.total[start_month:], 0), len)
+            liabilities.total = fix_length(round_list(liabilities.total[start_month:], 0), len)
+            equity.total = fix_length(round_list(equity.total[start_month:], 0), len)
             for i, line in enumerate(assets.items):
-                assets.items[i].total = round_list(assets.items[i].total[start_month:end_month], 0)
-                for flow in assets.items[i].flows:
-                    flow.total = round_list(flow.total[start_month:end_month], 0)
+                line.total = fix_length(round_list(line.total[start_month:], 0), len)
+                for flow in line.flows:
+                    flow.total = fix_length(round_list(flow.total[start_month:], 0), len)
             for i, line in enumerate(liabilities.items):
-                liabilities.items[i].total = round_list(liabilities.items[i].total[start_month:end_month], 0)
-                for flow in liabilities.items[i].flows:
-                    flow.total = round_list(flow.total[start_month:end_month], 0)
+                line.total = fix_length(round_list(line.total[start_month:], 0), len)
+                for flow in line.flows:
+                    flow.total = fix_length(round_list(flow.total[start_month:], 0), len)
             for i, line in enumerate(equity.items):
-                equity.items[i].total = round_list(equity.items[i].total[start_month:end_month], 0)
-                for flow in equity.items[i].flows:
-                    flow.total = round_list(flow.total[start_month:end_month], 0)
+                line.total = fix_length(round_list(line.total[start_month:], 0), len)
+                for flow in line.flows:
+                    flow.total = fix_length(round_list(flow.total[start_month:], 0), len)
 
         # 6. serve back the update BS bucket
 

@@ -83,30 +83,42 @@ class CFService:
 
         # crop or aggregate totals to the requested period
         if period == 'yearly':
+            len = years_to_forecast
             for category in [operating, investing, financing]:
-                category.total = round_list(aggregate_to_yearly(category.total), 0)
+                category.total = fix_length(round_list(aggregate_to_yearly(category.total), 0), len)
                 for i, line in enumerate(category.items):
-                    line.total = round_list(aggregate_to_yearly(line.total), 0)
+                    line.total = fix_length(round_list(aggregate_to_yearly(line.total), 0), len)
                     for flow in line.flows:
-                        flow.total = round_list(aggregate_to_yearly(flow.total), 0)
+                        flow.total = fix_length(round_list(aggregate_to_yearly(flow.total), 0), len)
 
         elif period == 'quarterly':
+            len = years_to_forecast * 4
             for category in [operating, investing, financing]:
-                category.total = round_list(aggregate_to_quarterly(category.total), 0)
+                category.total = fix_length(round_list(aggregate_to_quarterly(category.total), 0), len)
                 for i, line in enumerate(category.items):
-                    line.total = round_list(aggregate_to_quarterly(line.total), 0)
+                    line.total = fix_length(round_list(aggregate_to_quarterly(line.total), 0), len)
                     for flow in line.flows:
-                        flow.total = round_list(aggregate_to_quarterly(flow.total), 0)
+                        flow.total = fix_length(round_list(aggregate_to_quarterly(flow.total), 0), len)
 
-        elif period != 'monthly':
-            start_month = (int(period)-1) * 12
-            end_month = start_month + 12
+        elif period == 'monthly':
+            len = years_to_forecast * 12
             for category in [operating, investing, financing]:
-                category.total = round_list(category.total[start_month:end_month], 0)
+                category.total = fix_length(round_list(category.total, 0), len)
                 for i, line in enumerate(category.items):
-                    line.total = round_list(line.total[start_month:end_month], 0)
+                    line.total = fix_length(round_list(line.total, 0), len)
                     for flow in line.flows:
-                        flow.total = round_list(flow.total[start_month:end_month], 0)
+                        flow.total = fix_length(round_list(flow.total, 0), len)
+
+        else:
+            len = 12
+            start_month = (int(period)-1) * len
+            # end_month = start_month + len
+            for category in [operating, investing, financing]:
+                category.total = fix_length(round_list(category.total[start_month:], 0), len)
+                for i, line in enumerate(category.items):
+                    line.total = fix_length(round_list(line.total[start_month:], 0), len)
+                    for flow in line.flows:
+                        flow.total = fix_length(round_list(flow.total[start_month:], 0), len)
 
         # 6. serve back the update BS bucket
 
