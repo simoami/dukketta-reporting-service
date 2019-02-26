@@ -202,10 +202,11 @@ class PLService:
             if flow.profit_loss_subcategory in map_to_subcategory[flow.profit_loss]:
                 target_subcategory = map_to_subcategory[flow.profit_loss][flow.profit_loss_subcategory]
                 total = round_list(total_retained_earnings, total_decimals)
-                target_subcategory.raw_total = total_retained_earnings
-                target_subcategory.total = total
-                target_category.total = total
-                target_subcategory.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
+                if useful_len(total) > 0:
+                    target_subcategory.raw_total = total_retained_earnings
+                    target_subcategory.total = total
+                    target_category.total = total
+                    target_subcategory.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
 
         return ReportOutput(report=[target_category])
 

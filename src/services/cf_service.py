@@ -176,10 +176,11 @@ class CFService:
 
         if target_subcategory:
             total = round_list(total_cash, total_decimals)
-            target_subcategory.raw_total = total_cash
-            target_subcategory.total = total
-            target_category.total = total
-            target_subcategory.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
+            if useful_len(total) > 0:
+                target_subcategory.raw_total = total_cash
+                target_subcategory.total = total
+                target_category.total = total
+                target_subcategory.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
 
         return ReportOutput(report=[target_category])
 

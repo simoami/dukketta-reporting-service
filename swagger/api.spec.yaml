@@ -418,9 +418,9 @@ paths:
                     - 99999.99
                     - 0
                     - 0
-  "/reporting/cashFlow/flow/{flow_id}":
-    get:
-      operationId: app.api.get_flow_cf_report
+  "/reporting/cashFlow/project":
+    post:
+      operationId: app.api.get_project_cf_report_by_form
       tags:
       - reporting
       consumes:
@@ -428,24 +428,35 @@ paths:
       produces:
       - application/json
       parameters:
-      - in: path
-        name: flow_id
-        type: string
-        required: true
       - in: query
         name: period
         type: string
-        description: Indicates if the output should be yearly or monthly
+        description: Indicates if the report should be yearly or monthly
         default: yearly
-      description: Return Cash Flow output for a single flow
-      summary: Get Flow CashFlow output
+      - in: body
+        name: body
+        description: Project and flow data with pricing, forecast and seasonality
+        schema:
+          type: object
+          properties:
+            minYears:
+              type: integer
+              default: 0
+            project:
+              "$ref": "#/definitions/ProjectInput"
+            flows:
+              type: array
+              items:
+                "$ref": "#/definitions/FlowInput"
+      description: Return the Stemant of Cash Flow report for a whole project
+      summary: Get Project Balance Sheet output
       responses:
         '200':
           description: ''
           schema:
             allOf:
             - "$ref": "#/definitions/ReportOutput"
-            - "$ref": "#/definitions/ReportOutput"
+            - "$ref": "#/definitions/CommonResponse"
           examples:
             application/json:
               txnId: '4815956715381800'
