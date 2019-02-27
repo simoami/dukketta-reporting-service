@@ -25,15 +25,18 @@ async def request_id_middleware(app, handler):
 async def log_middleware(request, handler):
 
     start = timer()
+    body_max_len = 128
 
     try:
-        req_body = await request.json() if request.has_body else None
+        body = await request.json() if request.has_body else None
     except JSONDecodeError as e:
         log.error(e)
         return json_response(data='Malformed JSON in request body.', status=HTTPStatus.BAD_REQUEST)
 
+    body = (body[:body_max_len] + '...') if len(body) > body_max_len else body
+
     log.info({'type': 'TxnStart',
-              'body': req_body,
+              'body': body,
               'cookies': dict(request.cookies),
               'content-type': request.content_type,
               'content-length': request.content_length,
@@ -44,7 +47,6 @@ async def log_middleware(request, handler):
 
     response = await handler(request)
     body = response.text
-    body_max_len = 128
     body = (body[:body_max_len] + '...') if len(body) > body_max_len else body
     end = timer()
 
