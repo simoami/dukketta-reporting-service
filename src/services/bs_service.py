@@ -1,11 +1,11 @@
 from itertools import zip_longest
+from math import ceil
 from typing import Sequence
 from src.utils.common import element, diff_month, parse_ymd, find_by_id
 from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, ReportOutputCategoryItem, \
     ReportOutputItem, ReportFlow
 
 from src.utils.flow_utils import \
-    pad, \
     useful_len, \
     fix_length, \
     negate_list, \
@@ -21,14 +21,17 @@ from src.utils.flow_utils import \
     round_list, \
     get_forecast_length, \
     prune_pricing, \
-    zero_list
+    zero_list, \
+    get_offset_to_project
+
 
 class BSService:
 
     def build_project_report(self, project_container: InputProjectContainer, period: str) -> ReportOutput:
 
-        years_to_forecast = [get_forecast_length(flow) for flow in project_container.flows]
-        years_to_forecast = max(project_container.min_years, *years_to_forecast)
+        offsets = [get_offset_to_project(project_container.project, flow) / 12 for flow in project_container.flows]
+        years_to_forecast = [get_forecast_length(flow) + offset for flow, offset in zip(project_container.flows, offsets)]
+        years_to_forecast = ceil(max(project_container.min_years, *years_to_forecast))
 
         # 1. initialize the report components (categories and subcategories and zero totals)
 
@@ -176,13 +179,16 @@ class BSService:
         total_retained_earnings = cumulative_sum(total_recognition)
 
         # receivable
+        max_len = max(len(invoice_cash_delta), len(unit_recognition_cumul), len(unit_invoice_cumul))
+        zip_receivable_payable = list(zip(
+            fix_length(invoice_cash_delta, max_len),
+            fix_length(unit_recognition_cumul, max_len),
+            fix_length(unit_invoice_cumul, max_len)
+        ))
+
         # unit_receivable = [receivable if receivable > 0 else 0 for receivable in recog_cash_delta]
-        unit_receivable = [-receivable if receivable < 0 and invoice >= recog else 0
-                           for receivable, recog, invoice in
-                           zip_longest(negate_list(invoice_cash_delta),
-                                       negate_list(unit_recognition_cumul),
-                                       negate_list(unit_invoice_cumul),
-                                       fillvalue=0)]
+        unit_receivable = [receivable if receivable >= 0 and invoice <= recog else 0
+                           for receivable, recog, invoice in zip_receivable_payable]
         unit_receivable = unit_receivable[:useful_len(unit_receivable)]
         total_receivable = self.get_flow_total(flow_container, unit_receivable)
 
@@ -193,8 +199,7 @@ class BSService:
 
         # payable
         unit_payable = [payable if payable < 0 and invoice >= recog else 0
-                         for payable, recog, invoice in
-                         zip_longest(invoice_cash_delta, unit_recognition_cumul, unit_invoice_cumul, fillvalue=0)]
+                        for payable, recog, invoice in zip_receivable_payable]
         unit_payable = unit_payable[:useful_len(unit_payable)]
         total_payable = self.get_flow_total(flow_container, unit_payable)
 

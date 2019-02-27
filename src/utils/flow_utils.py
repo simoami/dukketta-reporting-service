@@ -1,6 +1,6 @@
-from itertools import zip_longest, accumulate
+from itertools import accumulate
 from typing import Sequence, Iterable, List, Union
-from src.utils.common import element
+from src.utils.common import element, diff_month, parse_ymd
 from src.models import Flow
 
 Number = Union[float, int]
@@ -101,7 +101,8 @@ def negate_list(lst: List[Number]) -> List[Number]:
 
 
 def sum_lists(list1: Sequence[Number], list2: Sequence[float], fillvalue: float = 0) -> List[float]:
-    return [sum(x) for x in zip_longest(list1, list2, fillvalue=fillvalue)]
+    max_len = max(len(list1), len(list2))
+    return [sum(x) for x in zip(fix_length(list1, max_len, fillvalue), fix_length(list2,max_len, fillvalue))]
 
 
 def sum_many_lists(*lists) -> List[Number]:
@@ -109,7 +110,8 @@ def sum_many_lists(*lists) -> List[Number]:
 
 
 def substract_lists(list1: Sequence[Number], list2: Sequence[Number], fillvalue: float = 0) -> List[Number]:
-    return [x-y for x, y in zip_longest(list1, list2, fillvalue=fillvalue)]
+    max_len = max(len(list1), len(list2))
+    return [x-y for x, y in zip(fix_length(list1, max_len, fillvalue), fix_length(list2, max_len, fillvalue))]
 
 
 def add_to_total_with_offset(total: List[Number], list_to_add: List[Number], offset: int = 0, fillvalue: float = 0) -> \
@@ -176,3 +178,13 @@ def prune_pricing(flow: Flow, pricing: Sequence[float]):
 def zero_list(period: str, years_to_forecast: int):
     length = years_to_forecast if period == 'yearly' else years_to_forecast * 4 if period == 'quarterly' else years_to_forecast * 12 if period == 'monthly' else 12
     return [0] * length
+
+
+def get_offset_to_project(project, flow):
+    # determine project to flow date offset
+    offset = 0
+    if project.start_period and flow.start_period:
+        d1 = parse_ymd(project.start_period)
+        d2 = parse_ymd(flow.start_period)
+        offset = diff_month(d2, d1)
+    return offset

@@ -1,4 +1,5 @@
 from typing import Sequence
+from math import ceil
 from src.utils.common import element, diff_month, parse_ymd, find_by_id
 from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, ReportOutputCategoryItem, \
     ReportOutputItem, ReportFlow
@@ -16,15 +17,17 @@ from src.utils.flow_utils import \
     round_list, \
     get_forecast_length, \
     prune_pricing, \
-    zero_list
+    zero_list, \
+    get_offset_to_project
 
 
 class CFService:
 
     def build_project_report(self, project_container: InputProjectContainer, period: str) -> ReportOutput:
 
-        years_to_forecast = [get_forecast_length(flow) for flow in project_container.flows]
-        years_to_forecast = max(project_container.min_years, *years_to_forecast)
+        offsets = [get_offset_to_project(project_container.project, flow) / 12 for flow in project_container.flows]
+        years_to_forecast = [get_forecast_length(flow) + offset for flow, offset in zip(project_container.flows, offsets)]
+        years_to_forecast = ceil(max(project_container.min_years, *years_to_forecast))
 
         # 1. initialize the report components (categories and subcategories and zero totals)
 
