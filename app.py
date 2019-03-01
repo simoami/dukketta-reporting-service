@@ -1,3 +1,5 @@
+# from profiling.tracing import TracingProfiler
+
 import asyncio
 import uvloop
 import connexion
@@ -33,7 +35,12 @@ def main():
     # loop = asyncio.get_event_loop()
     # loop.set_task_factory(context.task_factory)
     # loop.run_until_complete(api.start())
+    # profiler = TracingProfiler()
+    # profiler.start()
+
     app.run(port=int(config.port))
+    # profiler.stop()
+    # profiler.run_viewer()
 
 
 if __name__ == '__main__':

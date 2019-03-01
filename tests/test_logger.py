@@ -2,16 +2,26 @@ import logging
 from src.logger import configure as configure_logger
 
 
+class Config(dict):
+    log_level: str
+
+
 def test_configure_logger():
-    configure_logger()
-    assert type(logging.getLogger().handlers[0]).__name__ == 'StreamHandler'
-    assert type(logging.getLogger().handlers[0].formatter).__name__ == 'ColorFormatter'
-    assert logging.getLogger().level == 20
+    config = Config()
+    config.log_level = 'INFO'
+    configure_logger(config)
+
+    assert type(logging.getLogger('app').handlers[0]).__name__ == 'StreamHandler'
+    assert type(logging.getLogger('app').handlers[0].formatter).__name__ == 'TxnJsonFormatter'
+    assert logging.getLogger('app').level == logging.INFO
 
 
 def test_configure_logger_debug():
-    configure_logger(True)
-    assert type(logging.getLogger().handlers[0]).__name__ == 'StreamHandler'
-    assert type(logging.getLogger().handlers[0].formatter).__name__ == 'ColorFormatter'
-    assert logging.getLogger().level == 10
+    config = Config()
+    config.log_level = 'DEBUG'
+    configure_logger(config)
+
+    assert type(logging.getLogger('app').handlers[0]).__name__ == 'StreamHandler'
+    assert type(logging.getLogger('app').handlers[0].formatter).__name__ == 'TxnJsonFormatter'
+    assert logging.getLogger('app').level == logging.DEBUG
 

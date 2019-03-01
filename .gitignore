@@ -4,3 +4,9 @@ __pycache__/
 *$py.class
 
 .idea
+
+# Unit test / coverage reports
+.tox/
+.pytest_cache/
+*.eggs
+*.egg-info
