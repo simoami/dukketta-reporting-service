@@ -21,7 +21,7 @@ install_requires = [
 ]
 
 tests_require = [
-    'pytest==3.7.2',
+    'pytest',
     'pytest-cov',
     'pytest-asyncio',
     'asynctest'
