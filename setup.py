@@ -17,11 +17,13 @@ install_requires = [
     'uvloop>=0.12.1',
     'python-json-logger',
     'typing-inspect>=0.4.0',
-    'gunicorn'
+    'gunicorn',
+    'pathlib2'
 ]
 
 tests_require = [
     'pytest',
+    'pathlib2'
     # 'pytest-cov',
     # 'pytest-asyncio',
     # 'asynctest',
