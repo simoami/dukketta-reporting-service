@@ -1,4 +1,4 @@
-#!/usr/bin/env python3.7
+#!/usr/bin/env python3.6
 
 from distutils.core import setup
 from setuptools.command.test import test as TestCommand
@@ -17,7 +17,6 @@ install_requires = [
     'uvloop>=0.12.1',
     'python-json-logger',
     'typing-inspect>=0.4.0',
-    'pathlib2>=2.3.0',
     'gunicorn'
 ]
 
@@ -25,13 +24,11 @@ tests_require = [
     'pytest',
     'pytest-cov',
     'pytest-asyncio',
-    'asynctest',
-    'pathlib2>=2.3.0'
+    'asynctest'
 ]
 
 setup_requires = [
-    'pytest-runner',
-    'pathlib2>=2.3.0'
+    'pytest-runner'
 ]
 
 
@@ -77,7 +74,7 @@ setup(
     author='Simo Moujami',
     author_email='smoujami@dukketta.com',
     description=long_description,
-    setup_requires=setup_requires,
+    # setup_requires=setup_requires,
     install_requires=install_requires,
     tests_require=tests_require,
     cmdclass={'test': PyTest},
