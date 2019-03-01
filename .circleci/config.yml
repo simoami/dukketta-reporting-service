@@ -35,6 +35,7 @@ jobs:
       - run:
           name: Run tests
           command: |
+            pip uninstall pathlib
             python3 setup.py test
 
       - store_test_results:
