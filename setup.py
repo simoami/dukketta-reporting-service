@@ -24,7 +24,8 @@ tests_require = [
     'pytest',
     'pytest-cov',
     'pytest-asyncio',
-    'asynctest'
+    'asynctest',
+    'pathlib2'
 ]
 
 setup_requires = [
