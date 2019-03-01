@@ -1,4 +1,4 @@
-#!/usr/bin/env python3.6
+#!/usr/bin/env python3.7
 
 from distutils.core import setup
 from setuptools.command.test import test as TestCommand
@@ -21,7 +21,7 @@ install_requires = [
 ]
 
 tests_require = [
-    'pytest',
+    'pytest==3.7.2',
     'pytest-cov',
     'pytest-asyncio',
     'asynctest'
