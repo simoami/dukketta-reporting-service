@@ -22,7 +22,6 @@ jobs:
           command: |
             python3 -m venv venv
             . venv/bin/activate
-            # pip install -r requirements.txt
             python3 setup.py install
 
       - save_cache:
@@ -36,7 +35,6 @@ jobs:
       - run:
           name: Run tests
           command: |
-            #pip install tox && tox
             python3 setup.py test
 
       - store_test_results:
