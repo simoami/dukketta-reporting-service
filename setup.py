@@ -22,10 +22,10 @@ install_requires = [
 
 tests_require = [
     'pytest',
-    'pytest-cov',
-    'pytest-asyncio',
-    'asynctest',
-    'pathlib2'
+    # 'pytest-cov',
+    # 'pytest-asyncio',
+    # 'asynctest',
+    # 'pathlib2'
 ]
 
 setup_requires = [
@@ -42,7 +42,8 @@ class PyTest(TestCommand):
 
     def initialize_options(self):
         TestCommand.initialize_options(self)
-        self.pytest_args = ['--cov', 'src', '-xvv']
+        # self.pytest_args = ['--cov', 'src', '-xvv']
+        self.pytest_args = ['-xvv']
         self.cov_html = False
         self.filter = False
 
@@ -51,8 +52,8 @@ class PyTest(TestCommand):
 
         if self.cov_html:
             self.pytest_args.extend(['--cov-report', 'html'])
-        else:
-            self.pytest_args.extend(['--cov-report', 'term-missing'])
+        # else:
+        #     self.pytest_args.extend(['--cov-report', 'term-missing'])
 
         if self.filter:
             self.pytest_args.extend(['-k', self.filter])
