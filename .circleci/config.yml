@@ -35,7 +35,7 @@ jobs:
       - run:
           name: Run tests
           command: |
-            python setup.py test
+            python3 setup.py test
 
       - store_test_results:
           path: test-results

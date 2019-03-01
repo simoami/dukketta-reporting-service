@@ -6,4 +6,3 @@ uuid==1.30
 gunicorn
 python-json-logger==0.1.10
 typing-inspect==0.4.0
-pathlib2
