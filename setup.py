@@ -6,6 +6,11 @@ from setuptools.command.test import test as TestCommand
 import os.path
 import sys
 
+import sys
+PY36 = sys.version_info[:2] >= (3, 6)
+
+print('>>>', PY36, sys.version_info)
+
 root_dir = os.path.dirname(os.path.abspath(__file__))
 # version = open(os.path.join(root_dir, 'VERSION')).read()
 long_description = open(os.path.join(root_dir, 'README.md')).read()
