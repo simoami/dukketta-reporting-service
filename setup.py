@@ -6,14 +6,9 @@ from setuptools.command.test import test as TestCommand
 import os.path
 import sys
 
-import sys
-PY36 = sys.version_info[:2] >= (3, 6)
-
-print('>>>', PY36, sys.version_info)
-
-root_dir = os.path.dirname(os.path.abspath(__file__))
+#root_dir = os.path.dirname(os.path.abspath(__file__))
 # version = open(os.path.join(root_dir, 'VERSION')).read()
-long_description = open(os.path.join(root_dir, 'README.md')).read()
+#long_description = open(os.path.join(root_dir, 'README.md')).read()
 
 install_requires = [
     'connexion[aiohttp]>=2',
@@ -82,7 +77,7 @@ setup(
     license='',
     author='Simo Moujami',
     author_email='smoujami@dukketta.com',
-    description=long_description,
+    description='',
     # setup_requires=setup_requires,
     install_requires=install_requires,
     tests_require=tests_require,
