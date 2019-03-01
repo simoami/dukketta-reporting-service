@@ -17,6 +17,7 @@ install_requires = [
     'uvloop>=0.12.1',
     'python-json-logger',
     'typing-inspect>=0.4.0',
+    'pathlib2>=2.3.0',
     'gunicorn'
 ]
 

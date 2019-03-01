@@ -6,7 +6,7 @@ jobs:
 
     steps:
       - checkout
-      - setup_remote_docker
+#      - setup_remote_docker
 #      - run: sudo chown -R circleci:circleci /usr/local/bin
 #      - run: sudo chown -R circleci:circleci /usr/local/lib/python3.7/site-packages
 
