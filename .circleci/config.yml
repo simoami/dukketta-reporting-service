@@ -37,7 +37,7 @@ jobs:
           command: |
             pip3 install pipdeptree
             python3 setup.py install
-            pipdeptree -fl
+            sudo pipdeptree -fl
 
       - store_test_results:
           path: test-results
