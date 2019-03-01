@@ -1,0 +1,128 @@
+from .base import BaseModel
+from typing import List
+
+
+class ReportFlow(BaseModel):
+
+    swagger_types = {
+        'id': str,
+        'name': str,
+        'type': str,
+        'total': List[float]
+    }
+
+    attribute_map = {
+        'id': 'id',
+        'name': 'name',
+        'type': 'type',
+        'total': 'total'
+    }
+
+    def __init__(self, id=None, name=None, type=None, total=None):
+        """ReportFlow - a model defined in Swagger"""
+
+        self._id = None
+        self._name = None
+        self._type = None
+        self._total = []
+        self.discriminator = None
+
+        if id is not None:
+            self.id = id
+        if name is not None:
+            self.name = name
+        if type is not None:
+            self.type = type
+        if total is not None:
+            self.total = total
+
+    @property
+    def id(self):
+        """Gets the id of this ReportFlow.
+
+
+        :return: The id of this ReportFlow.
+        :rtype: str
+        """
+        return self._id
+
+    @id.setter
+    def id(self, id):
+        """Sets the id of this ReportFlow.
+
+
+        :param id: The id of this ReportFlow.
+        :type: str
+        """
+
+        self._id = id
+
+    @property
+    def name(self):
+        """Gets the name of this ReportFlow.
+
+
+        :return: The name of this ReportFlow.
+        :rtype: str
+        """
+        return self._name
+
+    @name.setter
+    def name(self, name):
+        """Sets the name of this ReportFlow.
+
+
+        :param name: The name of this ReportFlow.
+        :type: str
+        """
+
+        self._name = name
+
+    @property
+    def type(self):
+        """Gets the type of this ReportFlow.
+
+
+        :return: The type of this ReportFlow.
+        :rtype: str
+        """
+        return self._type
+
+    @type.setter
+    def type(self, type):
+        """Sets the type of this ReportFlow.
+
+
+        :param type: The type of this ReportFlow.
+        :type: str
+        """
+        allowed_values = ["inflow", "outflow"]
+        if type not in allowed_values:
+            raise ValueError(
+                "Invalid value for `type` ({0}), must be one of {1}"
+                .format(type, allowed_values)
+            )
+
+        self._type = type
+
+    @property
+    def total(self):
+        """Gets the total of this ReportFlow.
+
+
+        :return: The total of this ReportFlow.
+        :rtype: list[float]
+        """
+        return self._total
+
+    @total.setter
+    def total(self, total):
+        """Sets the total of this ReportFlow.
+
+
+        :param total: The total of this ReportFlow.
+        :type: list[float]
+        """
+
+        self._total = total
+

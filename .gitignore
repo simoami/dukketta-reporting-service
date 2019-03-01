@@ -8,5 +8,7 @@ __pycache__/
 # Unit test / coverage reports
 .tox/
 .pytest_cache/
+*.egg
 *.eggs
 *.egg-info
+.coverage

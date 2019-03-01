@@ -1,0 +1,305 @@
+from typing import List
+
+from .base import BaseModel
+
+
+class FlowPricing(BaseModel):
+
+    swagger_types = {
+        'cash': List[float],
+        'recognition': List[float],
+        'invoice': List[float]
+    }
+    attribute_map = {
+        'cash': 'cash',
+        'recognition': 'recognition',
+        'invoice': 'invoice'
+    }
+    # cash: List[float]
+    # recognition: List[float]
+    # invoice: List[float]
+
+
+class FlowForecast(BaseModel):
+
+    swagger_types = {
+        'price': List[float],
+        'quantity': List[float],
+    }
+    attribute_map = {
+        'price': 'price',
+        'quantity': 'quantity'
+    }
+    # price: List[float]
+    # quantity: List[float]
+
+
+class Flow(BaseModel):
+
+    swagger_types = {
+        'id': str,
+        'name': str,
+        'type': str,
+        'start_period': str,
+        'asset_useful_life': int,
+        'balance_sheet': str,
+        'balance_sheet_subcategory': str,
+        'profit_loss': str,
+        'profit_loss_subcategory': str,
+        'cash_flow': str,
+        'pricing': FlowPricing,
+        'forecast': FlowForecast,
+        'seasonality': List[float]
+    }
+
+    attribute_map = {
+        'id': 'id',
+        'name': 'name',
+        'type': 'type',
+        'start_period': 'startPeriod',
+        'asset_useful_life': 'assetUsefulLife',
+        'balance_sheet': 'balanceSheet',
+        'balance_sheet_subcategory': 'balanceSheetSubcategory',
+        'profit_loss': 'profitLoss',
+        'profit_loss_subcategory': 'profitLossSubcategory',
+        'cash_flow': 'cashFlow',
+        'pricing': 'pricing',
+        'forecast': 'forecast',
+        'seasonality': 'seasonality'
+    }
+
+    # _id: str
+    # _name: str
+    # _type: str
+    # _asset_useful_life: int
+    # _balance_sheet: str
+    # _balance_sheet_subcategory: str
+    # _profit_loss: str
+    # _profit_loss_subcategory: str
+    # _cash_flow: str
+    # _pricing: FlowPricing
+    # _forecast: FlowForecast
+    # _seasonality: List[float]
+
+    def __init__(self, id=None, name=None, type=None, start_period=None, asset_useful_life=None, pricing=None, forecast=None, seasonality=None, balance_sheet=None,
+                 balance_sheet_subcategory=None, profit_loss=None, profit_loss_subcategory=None, cash_flow=None):
+
+        self._id = None
+        self._name = None
+        self._type = None
+        self._start_period = None
+        self._asset_useful_life = None
+        self._balance_sheet = None
+        self._balance_sheet_subcategory = None
+        self._profit_loss = None
+        self._profit_loss_subcategory = None
+        self._cash_flow = None
+
+        self._pricing = FlowPricing()
+        self._forecast = FlowForecast()
+        self._seasonality = []
+
+        if id is not None:
+            self.id = id
+        if name is not None:
+            self.name = name
+        if type is not None:
+            self.type = type
+        if start_period is not None:
+            self.start_period = start_period
+        if asset_useful_life is not None:
+            self.asset_useful_life = asset_useful_life
+        if profit_loss is not None:
+            self.profit_loss = profit_loss
+        if profit_loss_subcategory is not None:
+            self.profit_loss_subcategory = profit_loss_subcategory
+        if balance_sheet is not None:
+            self.balance_sheet = balance_sheet
+        if balance_sheet_subcategory is not None:
+            self.balance_sheet_subcategory = balance_sheet_subcategory
+        if cash_flow is not None:
+            self.cash_flow = cash_flow
+        if pricing is not None:
+            self.pricing = pricing
+        if forecast is not None:
+            self.forecast = forecast
+        if seasonality is not None:
+            self.seasonality = seasonality
+
+    @property
+    def id(self):
+        """Gets the id of this ReportFlow.
+
+
+        :return: The id of this ReportFlow.
+        :rtype: str
+        """
+        return self._id
+
+    @id.setter
+    def id(self, id):
+        """Sets the id of this ReportFlow.
+
+
+        :param id: The id of this ReportFlow.
+        :type: str
+        """
+
+        self._id = id
+
+    @property
+    def name(self):
+        """Gets the name of this ReportFlow.
+
+
+        :return: The name of this ReportFlow.
+        :rtype: str
+        """
+        return self._name
+
+    @name.setter
+    def name(self, name):
+        """Sets the name of this ReportFlow.
+
+
+        :param name: The name of this ReportFlow.
+        :type: str
+        """
+
+        self._name = name
+
+    @property
+    def type(self):
+        return self._type
+
+    @type.setter
+    def type(self, type):
+        allowed_values = ["inflow", "outflow"]
+        if type not in allowed_values:
+            raise ValueError(
+                "Invalid value for `type` ({0}), must be one of {1}"
+                .format(type, allowed_values)
+            )
+
+        self._type = type
+
+    @property
+    def start_period(self):
+        return self._start_period
+
+    @start_period.setter
+    def start_period(self, start_period):
+        self._start_period = start_period
+
+    @property
+    def asset_useful_life(self):
+        return self._asset_useful_life
+
+    @asset_useful_life.setter
+    def asset_useful_life(self, asset_useful_life):
+        self._asset_useful_life = asset_useful_life
+
+    @property
+    def balance_sheet(self):
+        return self._balance_sheet
+
+    @balance_sheet.setter
+    def balance_sheet(self, balance_sheet):
+        allowed_values = ['assets', 'liabilities', 'equity']
+        if balance_sheet not in allowed_values:
+            raise ValueError(
+                "Invalid value for `type` ({0}), must be one of {1}"
+                .format(balance_sheet, allowed_values)
+            )
+
+        self._balance_sheet = balance_sheet
+
+    @property
+    def balance_sheet_subcategory(self):
+        return self._balance_sheet_subcategory
+
+    @balance_sheet_subcategory.setter
+    def balance_sheet_subcategory(self, balance_sheet_subcategory):
+        allowed_values = ['cash', 'receivables', 'prepaid-expenses', 'accrued-income',
+                          'inventory', 'securities', 'other-assets', 'accrued-expenses',
+                          'payables', 'unearned-income', 'debt', 'other-liabilities', 'retained-earnings',
+                          'other-equity', 'funding']
+        if balance_sheet_subcategory not in allowed_values:
+            raise ValueError(
+                "Invalid value for `type` ({0}), must be one of {1}"
+                .format(balance_sheet_subcategory, allowed_values)
+            )
+
+        self._balance_sheet_subcategory = balance_sheet_subcategory
+
+    @property
+    def profit_loss(self):
+        return self._profit_loss
+
+    @profit_loss.setter
+    def profit_loss(self, profit_loss):
+        allowed_values = ['direct', 'indirect', 'taxes', 'dividends', 'none']
+        if profit_loss not in allowed_values:
+            raise ValueError(
+                "Invalid value for `type` ({0}), must be one of {1}"
+                .format(profit_loss, allowed_values)
+            )
+
+        self._profit_loss = profit_loss
+
+    @property
+    def profit_loss_subcategory(self):
+        return self._profit_loss_subcategory
+
+    @profit_loss_subcategory.setter
+    def profit_loss_subcategory(self, profit_loss_subcategory):
+        allowed_values = ['', 'revenue', 'cogs', 'sga', 'unusual-income', 'unusual-expense', 'other-income',
+                          'other-expense', 'interest-income', 'interest-expense', 'taxes-operating', 'taxes-financing',
+                          'taxes-investing', 'dividends', 'depreciation'
+                          ]
+        if profit_loss_subcategory not in allowed_values:
+            raise ValueError(
+                "Invalid value for `type` ({0}), must be one of {1}"
+                .format(profit_loss_subcategory, allowed_values)
+            )
+
+        self._profit_loss_subcategory = profit_loss_subcategory
+
+    @property
+    def cash_flow(self):
+        return self._cash_flow
+
+    @cash_flow.setter
+    def cash_flow(self, cash_flow):
+        allowed_values = ['operating', 'investing', 'financing']
+        if cash_flow not in allowed_values:
+            raise ValueError(
+                "Invalid value for `type` ({0}), must be one of {1}"
+                .format(cash_flow, allowed_values)
+            )
+
+        self._cash_flow = cash_flow
+
+    @property
+    def pricing(self):
+        return self._pricing
+
+    @pricing.setter
+    def pricing(self, pricing):
+        self._pricing = pricing
+
+    @property
+    def forecast(self):
+        return self._forecast
+
+    @forecast.setter
+    def forecast(self, forecast):
+        self._forecast = forecast
+
+    @property
+    def seasonality(self):
+        return self._seasonality
+
+    @seasonality.setter
+    def seasonality(self, seasonality):
+        self._seasonality = seasonality
