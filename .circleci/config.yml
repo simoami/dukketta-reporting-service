@@ -13,23 +13,9 @@ jobs:
       # Download and cache dependencies
       - restore_cache:
           keys:
-            - v1-dependencies-{{ checksum "requirements.txt" }}
+            - v1-test-dependencies-{{ checksum "requirements.txt" }}
             # fallback to using the latest cache if no exact match is found
-            - v1-dependencies-
-
-      - run:
-          name: Install dependencies
-          command: |
-            python3 -m venv venv
-            . venv/bin/activate
-            python3 setup.py install
-
-      - save_cache:
-          key: v1-dependencies-{{ checksum "requirements.txt" }}
-          paths:
-            - .venv
-            - /usr/local/bin
-            - /usr/local/lib/python3.7/site-packages
+            - v1-test-dependencies-
 
       # Run tests!
       - run:
@@ -37,10 +23,17 @@ jobs:
           command: |
             python3 setup.py test
 
+      - save_cache:
+          key: v1-test-dependencies-{{ checksum "requirements.txt" }}
+          paths:
+            - .venv
+            - /usr/local/bin
+            - /usr/local/lib/python3.7/site-packages
+
       - store_test_results:
           path: test-results
       - store_artifacts:
-          path: test-reports
+          path: test-results
           destination: test-results
 
       - run:
