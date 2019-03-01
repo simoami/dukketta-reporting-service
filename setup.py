@@ -3,21 +3,20 @@
 from distutils.core import setup
 from setuptools.command.test import test as TestCommand
 
-import os.path
 import sys
+import os.path
 
 #root_dir = os.path.dirname(os.path.abspath(__file__))
 # version = open(os.path.join(root_dir, 'VERSION')).read()
 #long_description = open(os.path.join(root_dir, 'README.md')).read()
 
 install_requires = [
-    'connexion[aiohttp]>=2',
-    'connexion[swagger-ui]',
     'aiohttp>=3.5.4',
     'uvloop>=0.12.1',
-    'python-json-logger',
-    'typing-inspect>=0.4.0',
-    'gunicorn'
+    'connexion[aiohttp]>=2',
+    'python-json-logger>=0.1.10',
+    'typing-inspect>=0.4.0'
+    # 'gunicorn'
 ]
 
 tests_require = [
@@ -27,9 +26,9 @@ tests_require = [
     # 'asynctest'
 ]
 
-setup_requires = [
-    'pytest-runner'
-]
+# setup_requires = [
+#     'pytest-runner'
+# ]
 
 
 class PyTest(TestCommand):
