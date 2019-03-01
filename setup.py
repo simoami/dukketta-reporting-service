@@ -30,7 +30,8 @@ tests_require = [
 ]
 
 setup_requires = [
-    'pytest-runner'
+    'pytest-runner',
+    'pathlib2>=2.3.0'
 ]
 
 
