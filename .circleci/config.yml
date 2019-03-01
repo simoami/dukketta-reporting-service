@@ -7,8 +7,8 @@ jobs:
     steps:
       - checkout
 #      - setup_remote_docker
-#      - run: sudo chown -R circleci:circleci /usr/local/bin
-#      - run: sudo chown -R circleci:circleci /usr/local/lib/python3.7/site-packages
+      - run: sudo chown -R circleci:circleci /usr/local/bin
+      - run: sudo chown -R circleci:circleci /usr/local/lib/python3.7/site-packages
 
 #      # Download and cache dependencies
 #      - restore_cache:
@@ -37,7 +37,7 @@ jobs:
           command: |
             pip3 install pipdeptree
             python3 setup.py install
-            sudo pipdeptree -fl
+            pipdeptree -fl
 
       - store_test_results:
           path: test-results
