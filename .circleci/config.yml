@@ -23,8 +23,8 @@ jobs:
             - "/usr/local/lib/python3.7/site-packages"
       - run:
         command: |
-          pip install tox && tox
-          # python setup.py test
+          #pip install tox && tox
+          python setup.py test
 
       - store_test_results:
           path: test-results

@@ -1,7 +1,7 @@
 # from profiling.tracing import TracingProfiler
 
-import asyncio
-import uvloop
+# import asyncio
+# import uvloop
 import connexion
 from src.middleware import setup_middlewares
 from src.api import Api
