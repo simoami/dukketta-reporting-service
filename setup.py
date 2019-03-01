@@ -18,12 +18,12 @@ install_requires = [
     'python-json-logger',
     'typing-inspect>=0.4.0',
     'gunicorn',
-    'pathlib2'
+    'pathlib'
 ]
 
 tests_require = [
     'pytest',
-    'pathlib2'
+    'pathlib'
     # 'pytest-cov',
     # 'pytest-asyncio',
     # 'asynctest',
