@@ -6,7 +6,7 @@ WORKDIR /app
 RUN apk --no-cache add g++ gcc libgcc libstdc++ linux-headers make
 COPY requirements.txt /app
 RUN pip install -r requirements.txt --install-option="--prefix=/install"
-RUN pip install gunicorn
+RUN pip install gunicorn --install-option="--prefix=/install"
 
 FROM python:3.7-alpine
 WORKDIR /app
