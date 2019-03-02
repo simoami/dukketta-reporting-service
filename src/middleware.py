@@ -33,7 +33,7 @@ async def log_middleware(request, handler):
         log.error(e)
         return json_response(data='Malformed JSON in request body.', status=HTTPStatus.BAD_REQUEST)
 
-    body = (body[:body_max_len] + '...') if len(body) > body_max_len else body
+    body = (body[:body_max_len] + '...') if isinstance(body, str) and len(body) > body_max_len else body
 
     log.info({'type': 'TxnStart',
               'body': body,
@@ -47,7 +47,7 @@ async def log_middleware(request, handler):
 
     response = await handler(request)
     body = response.text
-    body = (body[:body_max_len] + '...') if len(body) > body_max_len else body
+    body = (body[:body_max_len] + '...') if isinstance(body, str) and len(body) > body_max_len else body
     end = timer()
 
     log.info({'type': 'TxnEnd',
