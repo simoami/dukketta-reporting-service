@@ -35,9 +35,7 @@ jobs:
       - run:
           name: Run tests
           command: |
-            pip3 install pipdeptree
-            python3 setup.py install
-            pipdeptree -fl
+            python3 setup.py test
 
       - store_test_results:
           path: test-results
