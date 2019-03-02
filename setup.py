@@ -13,7 +13,7 @@ import os.path
 install_requires = [
     'aiohttp>=3.5.4',
     'uvloop>=0.12.1',
-    'connexion[aiohttp]>=2',
+    'connexion[aiohttp]==0.2.6',
     'python-json-logger>=0.1.10',
     'typing-inspect>=0.4.0'
     # 'gunicorn'
