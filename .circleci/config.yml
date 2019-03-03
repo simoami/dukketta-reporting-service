@@ -83,9 +83,9 @@ jobs:
       - run:
           name: Install awscli
           command: |
-            python3 -m venv venv
+            python -m venv venv
             . venv/bin/activate
-            pip install awscli --upgrade --user
+            pip install awscli --upgrade
       - save_cache:
           key: v1-{{ .Branch }}-{{ checksum "requirements.txt" }}
           paths:
