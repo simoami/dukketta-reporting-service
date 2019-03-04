@@ -8,7 +8,11 @@ deploy_cluster() {
     make_task_def
     register_definition
 
-    echo $task_def
+    echo "task def: $task_def"
+    echo "ECS_CLUSTER_NAME: $ECS_CLUSTER_NAME"
+    echo "ECS_SERVICE_NAME: $ECS_SERVICE_NAME"
+    echo "ECS_TASK_FAMILY_NAME: $ECS_TASK_FAMILY_NAME"
+    echo "revision: $revision"
 
     if [[ $(aws ecs update-service --cluster $ECS_CLUSTER_NAME --service $ECS_SERVICE_NAME --task-definition $revision | \
                    $JQ '.service.taskDefinition') != $revision ]]; then
