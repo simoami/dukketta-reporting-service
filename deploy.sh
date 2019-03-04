@@ -8,6 +8,8 @@ deploy_cluster() {
     make_task_def
     register_definition
 
+    echo $task_def
+
     if [[ $(aws ecs update-service --cluster $ECS_CLUSTER_NAME --service $ECS_SERVICE_NAME --task-definition $revision | \
                    $JQ '.service.taskDefinition') != $revision ]]; then
         echo "Error updating service."
@@ -36,10 +38,13 @@ make_task_def(){
         {
             "name": "%s",
             "image": "%s.dkr.ecr.%s.amazonaws.com/%s:%s",
+            "cpu": 10,
+            "memory": 500,
             "essential": true,
             "portMappings": [
                 {
-                    "containerPort": 8080
+                    "containerPort": 8080,
+                    "hostPort": 80
                 }
             ]
         }
