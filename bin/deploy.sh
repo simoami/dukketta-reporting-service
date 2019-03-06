@@ -20,7 +20,7 @@ function deploy {
     kubectl get ns $NAMESPACE || kubectl create ns $NAMESPACE
 
     # Push to Kubernetes
-    cat k8s/deployment.yaml | sed "s#__REPLICA__#${REPLICAS}#g" | sed "s#__DOCKER_IMAGE__#$REGISTRY_IMAGE_NAME:$BRANCH-$HASH#g" > k8s/deployment.new.yaml
+    cat k8s/deployment.yaml | sed "s#__REPLICA__#$REPLICAS#g" | sed "s#__APPNAME__#$APP_NAME#g" | sed "s#__DOCKER_IMAGE__#$REGISTRY_IMAGE_NAME:$BRANCH-$HASH#g" > k8s/deployment.new.yaml
     cat k8s/deployment.new.yaml
     kubectl --namespace=$NAMESPACE apply -f k8s/deployment.new.yaml
     kubectl --namespace=$NAMESPACE rollout status deployment/${APP_NAME}
