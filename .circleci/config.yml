@@ -64,12 +64,18 @@ jobs:
             gcloud config set compute/zone $GOOGLE_COMPUTE_ZONE
             gcloud --quiet container clusters get-credentials $GOOGLE_CLUSTER_NAME
       - setup_remote_docker
+      - restore_cache:
+          keys:
+            - v1-{{ .Branch }}
+          paths:
+            - /caches/image.tar
       - run:
-          name: Load image
+          name: Load Docker image layer cache
           command: |
-            if [[ -e ~/docker-image/image.tar ]]; then docker load -i ~/docker-image/image.tar; fi
+            set +o pipefail
+            docker load -i /caches/image.tar | true
       - run:
-          name: Build and push docker image
+          name: Build application Docker image
           command: |
             bin/build.sh $APP_NAME
       - run:
@@ -79,16 +85,16 @@ jobs:
             sleep 10
             docker run --network container:built-image appropriate/curl --retry 10 --retry-connrefused http://localhost:8080/healthz | grep "OK"
       - run:
-          name: Save image to an archive
+          name: Save Docker image layer cache
           command: |
-            mkdir docker-image
-            docker save $IMAGE_NAME > ~/docker-image/image.tar
-      - persist_to_workspace:
-          root: .
+            mkdir -p /caches
+            docker save -o /caches/image.tar $IMAGE_NAME
+      - save_cache:
+          key: v1-{{ .Branch }}-{{ epoch }}
           paths:
-            - docker-image
+            - /caches/image.tar
       - run:
-          name: Deploying
+          name: Push application Docker image and Deploy to cluster
           command: bin/deploy.sh $APP_NAME
 
 workflows:
