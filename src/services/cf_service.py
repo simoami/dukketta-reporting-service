@@ -68,28 +68,31 @@ class CFService:
             # add totals
             if flow_report_operating:
                 operating.total = add_to_total_with_offset(operating.total, flow_report_operating.total, offset)
-                for i, line in enumerate(flow_report_operating.items):
-                    operating.items[i].total = add_to_total_with_offset(operating.items[i].total, line.total, offset)
-                    operating.items[i].flows.extend(line.flows)
+                for line in flow_report_operating.items:
+                    asset = find_by_id(operating.items, line.id)
+                    asset.total = add_to_total_with_offset(asset.total, line.total, offset)
+                    asset.flows.extend(line.flows)
 
             if flow_report_investing:
                 investing.total = add_to_total_with_offset(investing.total, flow_report_investing.total, offset)
-                for i, line in enumerate(flow_report_investing.items):
-                    investing.items[i].total = add_to_total_with_offset(investing.items[i].total, line.total, offset)
-                    investing.items[i].flows.extend(line.flows)
+                for line in flow_report_investing.items:
+                    asset = find_by_id(investing.items, line.id)
+                    asset.total = add_to_total_with_offset(asset.total, line.total, offset)
+                    asset.flows.extend(line.flows)
 
             if flow_report_financing:
                 financing.total = add_to_total_with_offset(financing.total, flow_report_financing.total, offset)
-                for i, line in enumerate(flow_report_financing.items):
-                    financing.items[i].total = add_to_total_with_offset(financing.items[i].total, line.total, offset)
-                    financing.items[i].flows.extend(line.flows)
+                for line in flow_report_financing.items:
+                    asset = find_by_id(financing.items, line.id)
+                    asset.total = add_to_total_with_offset(asset.total, line.total, offset)
+                    asset.flows.extend(line.flows)
 
         # crop or aggregate totals to the requested period
         if period == 'yearly':
             len = years_to_forecast
             for category in [operating, investing, financing]:
                 category.total = fix_length(round_list(aggregate_to_yearly(category.total), 0), len)
-                for i, line in enumerate(category.items):
+                for line in category.items:
                     line.total = fix_length(round_list(aggregate_to_yearly(line.total), 0), len)
                     for flow in line.flows:
                         flow.total = fix_length(round_list(aggregate_to_yearly(flow.total), 0), len)
@@ -98,7 +101,7 @@ class CFService:
             len = years_to_forecast * 4
             for category in [operating, investing, financing]:
                 category.total = fix_length(round_list(aggregate_to_quarterly(category.total), 0), len)
-                for i, line in enumerate(category.items):
+                for line in category.items:
                     line.total = fix_length(round_list(aggregate_to_quarterly(line.total), 0), len)
                     for flow in line.flows:
                         flow.total = fix_length(round_list(aggregate_to_quarterly(flow.total), 0), len)
@@ -107,7 +110,7 @@ class CFService:
             len = years_to_forecast * 12
             for category in [operating, investing, financing]:
                 category.total = fix_length(round_list(category.total, 0), len)
-                for i, line in enumerate(category.items):
+                for line in category.items:
                     line.total = fix_length(round_list(line.total, 0), len)
                     for flow in line.flows:
                         flow.total = fix_length(round_list(flow.total, 0), len)
@@ -118,7 +121,7 @@ class CFService:
             # end_month = start_month + len
             for category in [operating, investing, financing]:
                 category.total = fix_length(round_list(category.total[start_month:], 0), len)
-                for i, line in enumerate(category.items):
+                for line in category.items:
                     line.total = fix_length(round_list(line.total[start_month:], 0), len)
                     for flow in line.flows:
                         flow.total = fix_length(round_list(flow.total[start_month:], 0), len)

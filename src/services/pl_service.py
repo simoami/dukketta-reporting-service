@@ -72,40 +72,45 @@ class PLService:
             # add totals
             if flow_report_direct:
                 direct.total = add_to_total_with_offset(direct.total, flow_report_direct.total, offset)
-                for i, line in enumerate(flow_report_direct.items):
-                    direct.items[i].total = add_to_total_with_offset(direct.items[i].total, line.total, offset)
-                    direct.items[i].flows.extend(line.flows)
+                for line in flow_report_direct.items:
+                    asset = find_by_id(direct.items, line.id)
+                    asset.total = add_to_total_with_offset(asset.total, line.total, offset)
+                    asset.flows.extend(line.flows)
 
             if flow_report_indirect:
                 indirect.total = add_to_total_with_offset(indirect.total, flow_report_indirect.total, offset)
-                for i, line in enumerate(flow_report_indirect.items):
-                    indirect.items[i].total = add_to_total_with_offset(indirect.items[i].total, line.total, offset)
-                    indirect.items[i].flows.extend(line.flows)
+                for line in flow_report_indirect.items:
+                    asset = find_by_id(indirect.items, line.id)
+                    asset.total = add_to_total_with_offset(asset.total, line.total, offset)
+                    asset.flows.extend(line.flows)
 
             if flow_report_non_operating:
                 non_operating.total = add_to_total_with_offset(non_operating.total, flow_report_non_operating.total, offset)
-                for i, line in enumerate(flow_report_non_operating.items):
-                    non_operating.items[i].total = add_to_total_with_offset(non_operating.items[i].total, line.total, offset)
-                    indirect.items[i].flows.extend(line.flows)
+                for line in flow_report_non_operating.items:
+                    asset = find_by_id(non_operating.items, line.id)
+                    asset.total = add_to_total_with_offset(asset.total, line.total, offset)
+                    asset.flows.extend(line.flows)
 
             if flow_report_taxes:
                 taxes.total = add_to_total_with_offset(taxes.total, flow_report_taxes.total, offset)
-                for i, line in enumerate(flow_report_taxes.items):
-                    taxes.items[i].total = add_to_total_with_offset(taxes.items[i].total, line.total, offset)
-                    taxes.items[i].flows.extend(line.flows)
+                for line in flow_report_taxes.items:
+                    asset = find_by_id(taxes.items, line.id)
+                    asset.total = add_to_total_with_offset(asset.total, line.total, offset)
+                    asset.flows.extend(line.flows)
 
             if flow_report_dividends:
                 dividends.total = add_to_total_with_offset(dividends.total, flow_report_dividends.total, offset)
-                for i, line in enumerate(flow_report_taxes.items):
-                    dividends.items[i].total = add_to_total_with_offset(dividends.items[i].total, line.total, offset)
-                    dividends.items[i].flows.extend(line.flows)
+                for line in flow_report_taxes.items:
+                    asset = find_by_id(dividends.items, line.id)
+                    asset.total = add_to_total_with_offset(asset.total, line.total, offset)
+                    asset.flows.extend(line.flows)
 
         # crop or aggregate totals to the requested period
         if period == 'yearly':
             len = years_to_forecast
             for category in [direct, indirect, non_operating, taxes, dividends]:
                 category.total = fix_length(round_list(aggregate_to_yearly(category.total), 0), len)
-                for i, line in enumerate(category.items):
+                for line in category.items:
                     line.total = fix_length(round_list(aggregate_to_yearly(line.total), 0), len)
                     for flow in line.flows:
                         flow.total = fix_length(round_list(aggregate_to_yearly(flow.total), 0), len)
@@ -114,7 +119,7 @@ class PLService:
             len = years_to_forecast * 4
             for category in [direct, indirect, non_operating, taxes, dividends]:
                 category.total = fix_length(round_list(aggregate_to_quarterly(category.total), 0), len)
-                for i, line in enumerate(category.items):
+                for line in category.items:
                     line.total = fix_length(round_list(aggregate_to_quarterly(line.total), 0), len)
                     for flow in line.flows:
                         flow.total = fix_length(round_list(aggregate_to_quarterly(flow.total), 0), len)
@@ -123,7 +128,7 @@ class PLService:
             len = years_to_forecast * 12
             for category in [direct, indirect, non_operating, taxes, dividends]:
                 category.total = fix_length(round_list(category.total, 0), len)
-                for i, line in enumerate(category.items):
+                for line in category.items:
                     line.total = fix_length(round_list(line.total, 0), len)
                     for flow in line.flows:
                         flow.total = fix_length(round_list(flow.total, 0), len)
@@ -134,7 +139,7 @@ class PLService:
             # end_month = start_month + len
             for category in [direct, indirect, non_operating, taxes, dividends]:
                 category.total = fix_length(round_list(category.total[start_month:], 0), len)
-                for i, line in enumerate(category.items):
+                for line in category.items:
                     line.total = fix_length(round_list(line.total[start_month:], 0), len)
                     for flow in line.flows:
                         flow.total = fix_length(round_list(flow.total[start_month:], 0), len)
