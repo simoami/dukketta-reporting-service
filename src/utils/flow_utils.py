@@ -1,5 +1,6 @@
 from itertools import accumulate
 from typing import Sequence, Iterable, List, Union
+from math import ceil
 from src.utils.common import element, diff_month, parse_ymd
 from src.models import Flow
 
@@ -162,9 +163,10 @@ def round_list(lst: Sequence[float], precision=2) -> List[float]:
 def get_forecast_length(flow: Flow):
 
     years_to_forecast = useful_len(flow.forecast.quantity)
+    residual_months = max(0, useful_len(flow.pricing.cash) - 1, useful_len(flow.pricing.recognition) - 1, useful_len(flow.pricing.invoice) - 1)
     # if flow.type == 'outflow':
         # years_to_forecast = max(years_to_forecast, flow.asset_useful_life)
-    return years_to_forecast
+    return years_to_forecast + ceil(residual_months / 12)
 
 
 def prune_pricing(flow: Flow, pricing: Sequence[float]):
