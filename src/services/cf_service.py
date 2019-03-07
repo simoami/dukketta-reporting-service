@@ -197,7 +197,7 @@ class CFService:
                 target_category.total = total
                 target_subcategory.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
 
-        return ReportOutput(report=[target_category])
+        return ReportOutput(report=[target_category] if target_category else [])
 
     @staticmethod
     def get_flow_total(flow_container: InputFlowContainer, pricing: Sequence[float]):

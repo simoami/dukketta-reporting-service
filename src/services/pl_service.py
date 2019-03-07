@@ -147,6 +147,9 @@ class PLService:
 
         flow = flow_container.flow
 
+        if flow.profit_loss == 'none':
+            return ReportOutput(report=[])
+
         years_to_forecast = max(flow_container.min_years, get_forecast_length(flow))
 
         zero_total = zero_list(period, years_to_forecast)
@@ -219,7 +222,7 @@ class PLService:
                     target_category.total = total
                     target_subcategory.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
 
-        return ReportOutput(report=[target_category])
+        return ReportOutput(report=[target_category] if target_category else [])
 
     @staticmethod
     def get_flow_total(flow_container: InputFlowContainer, pricing: Sequence[float]):
