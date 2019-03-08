@@ -1,12 +1,14 @@
 from .base import BaseModel
-from typing import List
-from src.models.report_output_category_item import ReportOutputCategoryItem
+from typing import List, Union
+from src.models.report_output_category_item import ReportOutputCategoryItem, ReportOutputItem
+
+ReportEntry = Union[ReportOutputCategoryItem, ReportOutputItem]
 
 
 class ReportOutput(BaseModel):
 
     swagger_types = {
-        'report': List[ReportOutputCategoryItem]
+        'report': List[ReportEntry]
     }
 
     attribute_map = {

@@ -43,7 +43,7 @@ class PLService:
         indirect_subcategories = mapping['indirect']['subcategories']
         non_operating_subcategories = mapping['non-operating']['subcategories']
         taxes_subcategories = mapping['taxes']['subcategories']
-        dividends_subcategories = mapping['dividends']['subcategories']
+        # dividends_subcategories = mapping['dividends']['subcategories']
 
         # 2. build report
 
@@ -51,7 +51,7 @@ class PLService:
         indirect.items.extend(indirect_subcategories.values())
         non_operating.items.extend(non_operating_subcategories.values())
         taxes.items.extend(taxes_subcategories.values())
-        dividends.items.extend(dividends_subcategories.values())
+        # dividends.items.extend(dividends_subcategories.values())
 
         # 3. Generate report for each flow and aggregate totals
 
@@ -100,38 +100,47 @@ class PLService:
 
             if flow_report_dividends:
                 dividends.total = add_to_total_with_offset(dividends.total, flow_report_dividends.total, offset)
-                for line in flow_report_taxes.items:
-                    asset = find_by_id(dividends.items, line.id)
-                    asset.total = add_to_total_with_offset(asset.total, line.total, offset)
-                    asset.flows.extend(line.flows)
+                dividends.flows.extend(flow_report_dividends.flows)
 
         # crop or aggregate totals to the requested period
         if period == 'yearly':
             len = years_to_forecast
             for category in [direct, indirect, non_operating, taxes, dividends]:
                 category.total = fix_length(round_list(aggregate_to_yearly(category.total), 0), len)
-                for line in category.items:
-                    line.total = fix_length(round_list(aggregate_to_yearly(line.total), 0), len)
-                    for flow in line.flows:
+                if category == dividends:
+                    for flow in category.flows:
                         flow.total = fix_length(round_list(aggregate_to_yearly(flow.total), 0), len)
+                else:
+                    for line in category.items:
+                        line.total = fix_length(round_list(aggregate_to_yearly(line.total), 0), len)
+                        for flow in line.flows:
+                            flow.total = fix_length(round_list(aggregate_to_yearly(flow.total), 0), len)
 
         elif period == 'quarterly':
             len = years_to_forecast * 4
             for category in [direct, indirect, non_operating, taxes, dividends]:
                 category.total = fix_length(round_list(aggregate_to_quarterly(category.total), 0), len)
-                for line in category.items:
-                    line.total = fix_length(round_list(aggregate_to_quarterly(line.total), 0), len)
-                    for flow in line.flows:
+                if category == dividends:
+                    for flow in category.flows:
                         flow.total = fix_length(round_list(aggregate_to_quarterly(flow.total), 0), len)
+                else:
+                    for line in category.items:
+                        line.total = fix_length(round_list(aggregate_to_quarterly(line.total), 0), len)
+                        for flow in line.flows:
+                            flow.total = fix_length(round_list(aggregate_to_quarterly(flow.total), 0), len)
 
         elif period == 'monthly':
             len = years_to_forecast * 12
             for category in [direct, indirect, non_operating, taxes, dividends]:
                 category.total = fix_length(round_list(category.total, 0), len)
-                for line in category.items:
-                    line.total = fix_length(round_list(line.total, 0), len)
-                    for flow in line.flows:
+                if category == dividends:
+                    for flow in category.flows:
                         flow.total = fix_length(round_list(flow.total, 0), len)
+                else:
+                    for line in category.items:
+                        line.total = fix_length(round_list(line.total, 0), len)
+                        for flow in line.flows:
+                            flow.total = fix_length(round_list(flow.total, 0), len)
 
         else:
             len = 12
@@ -139,10 +148,14 @@ class PLService:
             # end_month = start_month + len
             for category in [direct, indirect, non_operating, taxes, dividends]:
                 category.total = fix_length(round_list(category.total[start_month:], 0), len)
-                for line in category.items:
-                    line.total = fix_length(round_list(line.total[start_month:], 0), len)
-                    for flow in line.flows:
+                if category == dividends:
+                    for flow in category.flows:
                         flow.total = fix_length(round_list(flow.total[start_month:], 0), len)
+                else:
+                    for line in category.items:
+                        line.total = fix_length(round_list(line.total[start_month:], 0), len)
+                        for flow in line.flows:
+                            flow.total = fix_length(round_list(flow.total[start_month:], 0), len)
 
         # 6. serve back the update BS bucket
 
@@ -173,7 +186,7 @@ class PLService:
         indirect_subcategories = mapping['indirect']['subcategories']
         non_operating_subcategories = mapping['non-operating']['subcategories']
         taxes_subcategories = mapping['taxes']['subcategories']
-        dividends_subcategories = mapping['dividends']['subcategories']
+        # dividends_subcategories = mapping['dividends']['subcategories']
 
         # 2. build report
 
@@ -181,7 +194,7 @@ class PLService:
         indirect.items.extend(indirect_subcategories.values())
         non_operating.items.extend(non_operating_subcategories.values())
         taxes.items.extend(taxes_subcategories.values())
-        dividends.items.extend(dividends_subcategories.values())
+        # dividends.items.extend(dividends_subcategories.values())
 
         # 3. do flow calculations
 
@@ -215,7 +228,7 @@ class PLService:
                 'indirect': indirect_subcategories,
                 'non-operating': non_operating_subcategories,
                 'taxes': taxes_subcategories,
-                'dividends': dividends_subcategories
+                'dividends': { 'dividends': dividends }
             }
             target_category = mapping[flow.profit_loss]['category']
             if flow.profit_loss_subcategory in map_to_subcategory[flow.profit_loss]:
@@ -306,10 +319,11 @@ class PLService:
                 }
             },
             'dividends': {
-                'category': ReportOutputCategoryItem(id='dividends', title='Dividends', total_label='Total Dividends', total=zero_total),
-                'subcategories': {
-                    'dividends': ReportOutputItem(id='dividends', title='Dividends', total=zero_total, raw_total=zero_total)
-                }
+                'category': ReportOutputItem(id='dividends', title='Dividends', total=zero_total, raw_total=zero_total)
+                # 'category': ReportOutputCategoryItem(id='dividends', title='Dividends', total_label='Total Dividends', total=zero_total),
+                # 'subcategories': {
+                #     'dividends': ReportOutputItem(id='dividends', title='Dividends', total=zero_total, raw_total=zero_total)
+                # }
             }
         }
         return mapping
