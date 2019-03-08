@@ -759,8 +759,11 @@ definitions:
         - dividends
         - none
       profitLossSubcategory:
-        type: string
+        type:
+          - string
+          - 'null'
         enum:
+        - null
         - ''
         - revenue
         - cogs

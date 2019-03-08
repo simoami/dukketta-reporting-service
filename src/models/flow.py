@@ -253,7 +253,7 @@ class Flow(BaseModel):
 
     @profit_loss_subcategory.setter
     def profit_loss_subcategory(self, profit_loss_subcategory):
-        allowed_values = ['', 'revenue', 'cogs', 'sga', 'unusual-income', 'unusual-expense', 'other-income',
+        allowed_values = [None, '', 'revenue', 'cogs', 'sga', 'unusual-income', 'unusual-expense', 'other-income',
                           'other-expense', 'interest-income', 'interest-expense', 'taxes-operating', 'taxes-financing',
                           'taxes-investing', 'dividends', 'depreciation'
                           ]
