@@ -730,8 +730,12 @@ definitions:
         - liabilities
         - equity
       balanceSheetSubcategory:
-        type: string
+        type:
+          - string
+          - 'null'
         enum:
+          - null
+          - ''
           - cash
           - receivables
           - prepaid-expenses
