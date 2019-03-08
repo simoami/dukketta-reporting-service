@@ -60,7 +60,7 @@ class PLService:
             # determine project to flow date offset
             offset = get_offset_to_project(project_container.project, flow)
 
-            flow_container = InputFlowContainer(min_years=0, flow=flow)
+            flow_container = InputFlowContainer(min_years=years_to_forecast, flow=flow)
             # get all monthly periods
             flow_report = self.build_flow_report(flow_container, period='monthly', total_decimals=8)
             flow_report_direct = find_by_id(flow_report.report, 'direct')

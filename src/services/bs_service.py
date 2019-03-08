@@ -64,7 +64,7 @@ class BSService:
                 d2 = parse_ymd(flow.start_period)
                 offset = diff_month(d2, d1)
 
-            flow_container = InputFlowContainer(min_years=0, flow=flow)
+            flow_container = InputFlowContainer(min_years=years_to_forecast, flow=flow)
             # get all monthly periods
             flow_report = self.build_flow_report(flow_container, period='monthly', total_decimals=8)
             flow_report_assets = find_by_id(flow_report.report, 'assets')
