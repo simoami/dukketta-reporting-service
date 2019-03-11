@@ -680,6 +680,12 @@ definitions:
         enum:
         - inflow
         - outflow
+      projectId:
+        type: string
+      entityId:
+        type: string
+      assemblyId:
+        type: string
       total:
         type: array
         items:
@@ -720,6 +726,12 @@ definitions:
         enum:
         - inflow
         - outflow
+      projectId:
+        type: string
+      entityId:
+        type: string
+      assemblyId:
+        type: string
       assetUsefulLife:
         type: integer
         default: 0

@@ -261,7 +261,7 @@ class BSService:
             assets_subcategories['cash'].raw_total = total_cash_cumul
             assets_subcategories['cash'].total = total
             assets_subcategories['cash'].flows.append(
-                ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
+                ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
         if flow.type == 'inflow':
             # receivable
             total = round_list(total_receivable, total_decimals)
@@ -269,21 +269,21 @@ class BSService:
                 assets_subcategories['receivable'].raw_total = total_receivable
                 assets_subcategories['receivable'].total = total
                 assets_subcategories['receivable'].flows.append(
-                    ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
+                    ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
             # unearned
             total = round_list(negate_list(total_unearned), total_decimals)
             if useful_len(total) > 0:
                 liabilities_subcategories['unearned'].raw_total = negate_list(total_unearned)
                 liabilities_subcategories['unearned'].total = total
                 liabilities_subcategories['unearned'].flows.append(
-                    ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
+                    ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
             # accrued-income
             total = round_list(total_accrued_income, total_decimals)
             if useful_len(total) > 0:
                 assets_subcategories['accrued-income'].raw_total = total_accrued_income
                 assets_subcategories['accrued-income'].total = total
                 assets_subcategories['accrued-income'].flows.append(
-                    ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
+                    ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
 
         else:
             # payable
@@ -292,7 +292,7 @@ class BSService:
                 liabilities_subcategories['payable'].raw_total = negate_list(total_payable)
                 liabilities_subcategories['payable'].total = total
                 liabilities_subcategories['payable'].flows.append(
-                    ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
+                    ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
             # prepaid-expenses or capitalized asset
             target_subcategory = assets_subcategories['capitalized-assets']\
                 if flow.profit_loss_subcategory == 'depreciation' \
@@ -302,20 +302,20 @@ class BSService:
                 target_subcategory.raw_total = negate_list(total_prepaid)
                 target_subcategory.total = total
                 target_subcategory.flows.append(
-                    ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
+                    ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
             # # accumulated-depreciation
             # total = round_list(negate_list(total_depreciation_cumul), total_decimals)
             # assets_subcategories['accumulated-depreciation'].raw_total = negate_list(total_depreciation_cumul)
             # assets_subcategories['accumulated-depreciation'].total = total
             # assets_subcategories['accumulated-depreciation'].flows.append(
-            #     ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
+            #     ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
             # accrued-expense
             total = round_list(negate_list(total_accrued_expense), total_decimals)
             if useful_len(total) > 0:
                 liabilities_subcategories['accrued-expense'].raw_total = negate_list(total_accrued_expense)
                 liabilities_subcategories['accrued-expense'].total = total
                 liabilities_subcategories['accrued-expense'].flows.append(
-                    ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
+                    ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
 
         # apply intermediary retained earnings total to selected category
 
@@ -333,7 +333,7 @@ class BSService:
                         total = negate_list(total)
                     target_subcategory.raw_total = total_retained_earnings
                     target_subcategory.total = total
-                    target_subcategory.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
+                    target_subcategory.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
 
         # 4. aggregate subcategories into subtotals
 

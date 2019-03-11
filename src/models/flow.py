@@ -40,6 +40,9 @@ class Flow(BaseModel):
         'id': str,
         'name': str,
         'type': str,
+        'project_id': str,
+        'entity_id': str,
+        'assembly_id': str,
         'start_period': str,
         'asset_useful_life': int,
         'balance_sheet': str,
@@ -56,6 +59,9 @@ class Flow(BaseModel):
         'id': 'id',
         'name': 'name',
         'type': 'type',
+        'project_id': 'projectId',
+        'entity_id': 'entityId',
+        'assembly_id': 'assemblyId',
         'start_period': 'startPeriod',
         'asset_useful_life': 'assetUsefulLife',
         'balance_sheet': 'balanceSheet',
@@ -81,12 +87,15 @@ class Flow(BaseModel):
     # _forecast: FlowForecast
     # _seasonality: List[float]
 
-    def __init__(self, id=None, name=None, type=None, start_period=None, asset_useful_life=None, pricing=None, forecast=None, seasonality=None, balance_sheet=None,
+    def __init__(self, id=None, name=None, type=None, project_id=None, entity_id=None, assembly_id=None, start_period=None, asset_useful_life=None, pricing=None, forecast=None, seasonality=None, balance_sheet=None,
                  balance_sheet_subcategory=None, profit_loss=None, profit_loss_subcategory=None, cash_flow=None):
 
         self._id = None
         self._name = None
         self._type = None
+        self._project_id = None
+        self._entity_id = None
+        self._assembly_id = None
         self._start_period = None
         self._asset_useful_life = None
         self._balance_sheet = None
@@ -105,6 +114,12 @@ class Flow(BaseModel):
             self.name = name
         if type is not None:
             self.type = type
+        if project_id is not None:
+            self.project_id = project_id
+        if entity_id is not None:
+            self.entity_id = entity_id
+        if assembly_id is not None:
+            self.assembly_id = assembly_id
         if start_period is not None:
             self.start_period = start_period
         if asset_useful_life is not None:
@@ -182,6 +197,30 @@ class Flow(BaseModel):
             )
 
         self._type = type
+
+    @property
+    def project_id(self):
+        return self._project_id
+
+    @project_id.setter
+    def project_id(self, project_id):
+        self._project_id = project_id
+
+    @property
+    def entity_id(self):
+        return self._entity_id
+
+    @entity_id.setter
+    def entity_id(self, entity_id):
+        self._entity_id = entity_id
+
+    @property
+    def assembly_id(self):
+        return self._assembly_id
+
+    @assembly_id.setter
+    def assembly_id(self, assembly_id):
+        self._assembly_id = assembly_id
 
     @property
     def start_period(self):

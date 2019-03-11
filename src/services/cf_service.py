@@ -198,7 +198,7 @@ class CFService:
                 target_subcategory.raw_total = total_cash
                 target_subcategory.total = total
                 target_category.total = total
-                target_subcategory.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, total=total))
+                target_subcategory.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
 
         return ReportOutput(report=[target_category] if target_category else [])
 
