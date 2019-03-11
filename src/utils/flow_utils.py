@@ -140,9 +140,9 @@ def apply_growth(prior_pricing: Sequence[float], pricing: Sequence[float], forec
         growth = current_period_value / prior_period_value - 1
         return multiply_list_by_factor(prior_pricing, 1 + growth)
     else:
-        flat_growth = current_period_value - prior_period_value
-        sum_pricing = sum(pricing)
-        return multiply_list_by_factor(pricing, flat_growth / sum_pricing if sum_pricing > 0 else 0)
+        flat_growth = current_period_value
+        total_pricing = abs(sum(pricing))
+        return multiply_list_by_factor(pricing, flat_growth / total_pricing if total_pricing != 0 else 0)
 
 
 def apply_seasonality(pricing: Sequence[float], allocation: float) -> List[float]:
