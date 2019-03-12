@@ -36,11 +36,11 @@ spec:
           timeoutSeconds: 10
         resources:
           requests:
-            cpu: 80m
-            memory: 200Mi
-          limits:
             cpu: 100m
             memory: 250Mi
+          limits:
+            cpu: 150m
+            memory: 300Mi
 ---
 kind: Service
 apiVersion: v1
