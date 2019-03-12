@@ -1,8 +1,8 @@
 from itertools import accumulate
 from typing import Sequence, Iterable, List, Union
 from math import ceil
-from src.utils.common import element, diff_month, parse_ymd
-from src.models import Flow
+from src.utils.common import element, diff_month, parse_ymd, find_by_id
+from src.models import Flow, ReportEntity, ReportAssembly
 
 Number = Union[float, int]
 
@@ -190,3 +190,21 @@ def get_offset_to_project(project, flow):
         d2 = parse_ymd(flow.start_period)
         offset = diff_month(d2, d1)
     return offset
+
+
+def find_create_assembly_tree(category, flow: Flow, total: list):
+    entity = find_by_id(category.items, flow.entity_id)
+    if entity is None:
+        entity = ReportEntity(id=flow.entity_id, title=flow.entity.name if flow.entity else 'Untitled Entity', project_id=flow.project_id, total=total)
+        category.items.append(entity)
+    else:
+        entity.total = sum_lists(entity.total, total)
+
+    assembly = find_by_id(entity.items, flow.assembly_id)
+    if assembly is None:
+        assembly = ReportAssembly(id=flow.assembly_id, title=flow.assembly.name if flow.assembly else 'Untitled Assembly', entity_id=flow.entity_id, total=total)
+        entity.items.append(assembly)
+    else:
+        assembly.total = sum_lists(assembly.total, total)
+
+    return assembly

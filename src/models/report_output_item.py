@@ -1,5 +1,5 @@
 from .base import BaseModel
-from src.models.report_flow import ReportFlow
+from src.models.report_entity import ReportEntity
 from typing import List
 
 
@@ -9,24 +9,24 @@ class ReportOutputItem(BaseModel):
         'id': str,
         'title': str,
         'total': List[float],
-        'flows': List[ReportFlow]
+        'items': List[ReportEntity]
     }
 
     attribute_map = {
         'id': 'id',
         'title': 'title',
         'total': 'total',
-        'flows': 'flows'
+        'items': 'items'
     }
 
-    def __init__(self, id=None, title=None, total=None, raw_total: List[float] = None, flows=None):
+    def __init__(self, id=None, title=None, total=None, raw_total: List[float] = None, items=None):
         """ReportOutputItem - a model defined in Swagger"""
 
         self._id = None
         self._title = None
         self._total = []
         self._raw_total = []
-        self._flows = []
+        self._items = []
         self.discriminator = None
 
         self.id = id
@@ -36,8 +36,8 @@ class ReportOutputItem(BaseModel):
             self.total = total
         if raw_total is not None:
             self.raw_total = raw_total
-        if flows is not None:
-            self.flows = flows
+        if items is not None:
+            self.items = items
 
     @property
     def id(self):
@@ -126,22 +126,22 @@ class ReportOutputItem(BaseModel):
         self._raw_total = raw_total
 
     @property
-    def flows(self):
-        """Gets the flows of this ReportOutputItem.
+    def items(self) -> List[ReportEntity]:
+        """Gets the items of this ReportOutputItem.
 
 
-        :return: The flows of this ReportOutputItem.
+        :return: The items of this ReportOutputItem.
         :rtype: list[ReportFlow]
         """
-        return self._flows
+        return self._items
 
-    @flows.setter
-    def flows(self, flows):
-        """Sets the flows of this ReportOutputItem.
+    @items.setter
+    def items(self, items: List[ReportEntity]):
+        """Sets the items of this ReportOutputItem.
 
 
-        :param flows: The flows of this ReportOutputItem.
+        :param items: The items of this ReportOutputItem.
         :type: list[ReportFlow]
         """
 
-        self._flows = flows
+        self._items = items

@@ -18,7 +18,9 @@ from src.utils.flow_utils import \
     get_forecast_length, \
     prune_pricing, \
     zero_list, \
-    get_offset_to_project
+    get_offset_to_project, \
+    find_create_assembly_tree, \
+    sum_lists
 
 
 class CFService:
@@ -69,23 +71,62 @@ class CFService:
             if flow_report_operating:
                 operating.total = add_to_total_with_offset(operating.total, flow_report_operating.total, offset)
                 for line in flow_report_operating.items:
-                    asset = find_by_id(operating.items, line.id)
-                    asset.total = add_to_total_with_offset(asset.total, line.total, offset)
-                    asset.flows.extend(line.flows)
+                    report_subcategory = find_by_id(operating.items, line.id)
+                    report_subcategory.total = add_to_total_with_offset(report_subcategory.total, line.total, offset)
+                    for flow_entity in line.items:
+                        report_entity = find_by_id(report_subcategory.items, flow_entity.id)
+                        if report_entity is None:
+                            report_subcategory.items.append(flow_entity)
+                        else:
+                            report_entity.total = add_to_total_with_offset(report_entity.total, line.total, offset)
+                            report_assembly = find_by_id(report_entity.items, flow.assembly_id)
+                            flow_assembly = flow_entity.items[0]
+                            if report_assembly is None:
+                                report_entity.items.append(flow_assembly)
+                            else:
+                                report_assembly.total = sum_lists(report_assembly.total, flow_assembly.total)
+                                flow_assembly = flow_entity.items[0]
+                                report_assembly.flows.extend(flow_assembly.flows)
 
             if flow_report_investing:
                 investing.total = add_to_total_with_offset(investing.total, flow_report_investing.total, offset)
                 for line in flow_report_investing.items:
-                    asset = find_by_id(investing.items, line.id)
-                    asset.total = add_to_total_with_offset(asset.total, line.total, offset)
-                    asset.flows.extend(line.flows)
+                    report_subcategory = find_by_id(investing.items, line.id)
+                    report_subcategory.total = add_to_total_with_offset(report_subcategory.total, line.total, offset)
+                    for flow_entity in line.items:
+                        report_entity = find_by_id(report_subcategory.items, flow_entity.id)
+                        if report_entity is None:
+                            report_subcategory.items.append(flow_entity)
+                        else:
+                            report_entity.total = add_to_total_with_offset(report_entity.total, line.total, offset)
+                            report_assembly = find_by_id(report_entity.items, flow.assembly_id)
+                            flow_assembly = flow_entity.items[0]
+                            if report_assembly is None:
+                                report_entity.items.append(flow_assembly)
+                            else:
+                                report_assembly.total = sum_lists(report_assembly.total, flow_assembly.total)
+                                flow_assembly = flow_entity.items[0]
+                                report_assembly.flows.extend(flow_assembly.flows)
 
             if flow_report_financing:
                 financing.total = add_to_total_with_offset(financing.total, flow_report_financing.total, offset)
                 for line in flow_report_financing.items:
-                    asset = find_by_id(financing.items, line.id)
-                    asset.total = add_to_total_with_offset(asset.total, line.total, offset)
-                    asset.flows.extend(line.flows)
+                    report_subcategory = find_by_id(financing.items, line.id)
+                    report_subcategory.total = add_to_total_with_offset(report_subcategory.total, line.total, offset)
+                    for flow_entity in line.items:
+                        report_entity = find_by_id(report_subcategory.items, flow_entity.id)
+                        if report_entity is None:
+                            report_subcategory.items.append(flow_entity)
+                        else:
+                            report_entity.total = add_to_total_with_offset(report_entity.total, line.total, offset)
+                            report_assembly = find_by_id(report_entity.items, flow.assembly_id)
+                            flow_assembly = flow_entity.items[0]
+                            if report_assembly is None:
+                                report_entity.items.append(flow_assembly)
+                            else:
+                                report_assembly.total = sum_lists(report_assembly.total, flow_assembly.total)
+                                flow_assembly = flow_entity.items[0]
+                                report_assembly.flows.extend(flow_assembly.flows)
 
         # crop or aggregate totals to the requested period
         if period == 'yearly':
@@ -94,8 +135,12 @@ class CFService:
                 category.total = fix_length(round_list(aggregate_to_yearly(category.total), 0), len)
                 for line in category.items:
                     line.total = fix_length(round_list(aggregate_to_yearly(line.total), 0), len)
-                    for flow in line.flows:
-                        flow.total = fix_length(round_list(aggregate_to_yearly(flow.total), 0), len)
+                    for entity in line.items:
+                        entity.total = fix_length(round_list(aggregate_to_yearly(entity.total), 0), len)
+                        for assembly in entity.items:
+                            assembly.total = fix_length(round_list(aggregate_to_yearly(assembly.total), 0), len)
+                            for flow in assembly.flows:
+                                flow.total = fix_length(round_list(aggregate_to_yearly(flow.total), 0), len)
 
         elif period == 'quarterly':
             len = years_to_forecast * 4
@@ -103,8 +148,12 @@ class CFService:
                 category.total = fix_length(round_list(aggregate_to_quarterly(category.total), 0), len)
                 for line in category.items:
                     line.total = fix_length(round_list(aggregate_to_quarterly(line.total), 0), len)
-                    for flow in line.flows:
-                        flow.total = fix_length(round_list(aggregate_to_quarterly(flow.total), 0), len)
+                    for entity in line.items:
+                        entity.total = fix_length(round_list(aggregate_to_quarterly(entity.total), 0), len)
+                        for assembly in entity.items:
+                            assembly.total = fix_length(round_list(aggregate_to_quarterly(assembly.total), 0), len)
+                            for flow in assembly.flows:
+                                flow.total = fix_length(round_list(aggregate_to_quarterly(flow.total), 0), len)
 
         elif period == 'monthly':
             len = years_to_forecast * 12
@@ -112,8 +161,12 @@ class CFService:
                 category.total = fix_length(round_list(category.total, 0), len)
                 for line in category.items:
                     line.total = fix_length(round_list(line.total, 0), len)
-                    for flow in line.flows:
-                        flow.total = fix_length(round_list(flow.total, 0), len)
+                    for entity in line.items:
+                        entity.total = fix_length(round_list(entity.total, 0), len)
+                        for assembly in entity.items:
+                            assembly.total = fix_length(round_list(assembly.total, 0), len)
+                            for flow in assembly.flows:
+                                flow.total = fix_length(round_list(flow.total, 0), len)
 
         else:
             len = 12
@@ -123,8 +176,12 @@ class CFService:
                 category.total = fix_length(round_list(category.total[start_month:], 0), len)
                 for line in category.items:
                     line.total = fix_length(round_list(line.total[start_month:], 0), len)
-                    for flow in line.flows:
-                        flow.total = fix_length(round_list(flow.total[start_month:], 0), len)
+                    for entity in line.items:
+                        entity.total = fix_length(round_list(entity.total[start_month:], 0), len)
+                        for assembly in entity.items:
+                            assembly.total = fix_length(round_list(assembly.total[start_month:], 0), len)
+                            for flow in assembly.flows:
+                                flow.total = fix_length(round_list(flow.total[start_month:], 0), len)
 
         # 6. serve back the update BS bucket
 
@@ -198,7 +255,8 @@ class CFService:
                 target_subcategory.raw_total = total_cash
                 target_subcategory.total = total
                 target_category.total = total
-                target_subcategory.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
+                category = find_create_assembly_tree(target_subcategory, flow, total)
+                category.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
 
         return ReportOutput(report=[target_category] if target_category else [])
 

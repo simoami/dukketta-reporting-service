@@ -1,7 +1,8 @@
 from typing import List
 
 from .base import BaseModel
-
+from .entity import Entity
+from .assembly import Assembly
 
 class FlowPricing(BaseModel):
 
@@ -52,7 +53,9 @@ class Flow(BaseModel):
         'cash_flow': str,
         'pricing': FlowPricing,
         'forecast': FlowForecast,
-        'seasonality': List[float]
+        'seasonality': List[float],
+        'entity': Entity,
+        'assembly': Assembly,
     }
 
     attribute_map = {
@@ -71,7 +74,9 @@ class Flow(BaseModel):
         'cash_flow': 'cashFlow',
         'pricing': 'pricing',
         'forecast': 'forecast',
-        'seasonality': 'seasonality'
+        'seasonality': 'seasonality',
+        'entity': 'entity',
+        'assembly': 'assembly'
     }
 
     # _id: str
@@ -88,7 +93,7 @@ class Flow(BaseModel):
     # _seasonality: List[float]
 
     def __init__(self, id=None, name=None, type=None, project_id=None, entity_id=None, assembly_id=None, start_period=None, asset_useful_life=None, pricing=None, forecast=None, seasonality=None, balance_sheet=None,
-                 balance_sheet_subcategory=None, profit_loss=None, profit_loss_subcategory=None, cash_flow=None):
+                 balance_sheet_subcategory=None, profit_loss=None, profit_loss_subcategory=None, cash_flow=None, entity=None, assembly=None):
 
         self._id = None
         self._name = None
@@ -107,6 +112,9 @@ class Flow(BaseModel):
         self._pricing = FlowPricing()
         self._forecast = FlowForecast()
         self._seasonality = []
+
+        self._entity = None
+        self._assembly = None
 
         if id is not None:
             self.id = id
@@ -140,6 +148,10 @@ class Flow(BaseModel):
             self.forecast = forecast
         if seasonality is not None:
             self.seasonality = seasonality
+        if entity is not None:
+            self.entity = entity
+        if assembly is not None:
+            self.assembly = assembly
 
     @property
     def id(self):
@@ -342,3 +354,19 @@ class Flow(BaseModel):
     @seasonality.setter
     def seasonality(self, seasonality):
         self._seasonality = seasonality
+
+    @property
+    def entity(self):
+        return self._entity
+
+    @entity.setter
+    def entity(self, entity):
+        self._entity = entity
+
+    @property
+    def assembly(self):
+        return self._assembly
+
+    @assembly.setter
+    def assembly(self, assembly):
+        self._assembly = assembly
