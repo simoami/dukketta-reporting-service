@@ -20,15 +20,16 @@ from src.utils.flow_utils import \
     zero_list, \
     get_offset_to_project, \
     find_create_assembly_tree, \
-    sum_lists
+    sum_lists, \
+    apply_offset
 
 
 class PLService:
 
     def build_project_report(self, project_container: InputProjectContainer, period: str) -> ReportOutput:
 
-        offsets = [get_offset_to_project(project_container.project, flow) / 12 for flow in project_container.flows]
-        years_to_forecast = [get_forecast_length(flow) + offset for flow, offset in zip(project_container.flows, offsets)]
+        offsets = [get_offset_to_project(project_container.project, flow) for flow in project_container.flows]
+        years_to_forecast = [get_forecast_length(flow) + ceil(offset / 12) for flow, offset in zip(project_container.flows, offsets)]
         years_to_forecast = ceil(max(project_container.min_years, *years_to_forecast))
 
         # 1. initialize the report components (categories and subcategories and zero totals)
@@ -64,7 +65,7 @@ class PLService:
 
             flow_container = InputFlowContainer(min_years=years_to_forecast, flow=flow)
             # get all monthly periods
-            flow_report = self.build_flow_report(flow_container, period='monthly', total_decimals=8)
+            flow_report = self.build_flow_report(flow_container, period='monthly', total_decimals=8, offset=offset)
             flow_report_direct = find_by_id(flow_report.report, 'direct')
             flow_report_indirect = find_by_id(flow_report.report, 'indirect')
             flow_report_non_operating = find_by_id(flow_report.report, 'non-operating')
@@ -73,16 +74,16 @@ class PLService:
 
             # add totals
             if flow_report_direct:
-                direct.total = add_to_total_with_offset(direct.total, flow_report_direct.total, offset)
-                for line in flow_report_direct.items:
-                    report_subcategory = find_by_id(direct.items, line.id)
-                    report_subcategory.total = add_to_total_with_offset(report_subcategory.total, line.total, offset)
-                    for flow_entity in line.items:
+                direct.total = sum_lists(direct.total, flow_report_direct.total)
+                for flow_report_subcategory in flow_report_direct.items:
+                    report_subcategory = find_by_id(direct.items, flow_report_subcategory.id)
+                    report_subcategory.total = sum_lists(report_subcategory.total, flow_report_subcategory.total)
+                    for flow_entity in flow_report_subcategory.items:
                         report_entity = find_by_id(report_subcategory.items, flow_entity.id)
                         if report_entity is None:
                             report_subcategory.items.append(flow_entity)
                         else:
-                            report_entity.total = add_to_total_with_offset(report_entity.total, line.total, offset)
+                            report_entity.total = sum_lists(report_entity.total, flow_report_subcategory.total)
                             report_assembly = find_by_id(report_entity.items, flow.assembly_id)
                             flow_assembly = flow_entity.items[0]
                             if report_assembly is None:
@@ -96,15 +97,15 @@ class PLService:
 
             if flow_report_indirect:
                 indirect.total = add_to_total_with_offset(indirect.total, flow_report_indirect.total, offset)
-                for line in flow_report_indirect.items:
-                    report_subcategory = find_by_id(indirect.items, line.id)
-                    report_subcategory.total = add_to_total_with_offset(report_subcategory.total, line.total, offset)
-                    for flow_entity in line.items:
+                for flow_report_subcategory in flow_report_indirect.items:
+                    report_subcategory = find_by_id(indirect.items, flow_report_subcategory.id)
+                    report_subcategory.total = sum_lists(report_subcategory.total, flow_report_subcategory.total)
+                    for flow_entity in flow_report_subcategory.items:
                         report_entity = find_by_id(report_subcategory.items, flow_entity.id)
                         if report_entity is None:
                             report_subcategory.items.append(flow_entity)
                         else:
-                            report_entity.total = add_to_total_with_offset(report_entity.total, line.total, offset)
+                            report_entity.total = sum_lists(report_entity.total, flow_report_subcategory.total)
                             report_assembly = find_by_id(report_entity.items, flow.assembly_id)
                             flow_assembly = flow_entity.items[0]
                             if report_assembly is None:
@@ -116,15 +117,15 @@ class PLService:
 
             if flow_report_non_operating:
                 non_operating.total = add_to_total_with_offset(non_operating.total, flow_report_non_operating.total, offset)
-                for line in flow_report_non_operating.items:
-                    report_subcategory = find_by_id(non_operating.items, line.id)
-                    report_subcategory.total = add_to_total_with_offset(report_subcategory.total, line.total, offset)
-                    for flow_entity in line.items:
+                for flow_report_subcategory in flow_report_non_operating.items:
+                    report_subcategory = find_by_id(non_operating.items, flow_report_subcategory.id)
+                    report_subcategory.total = sum_lists(report_subcategory.total, flow_report_subcategory.total)
+                    for flow_entity in flow_report_subcategory.items:
                         report_entity = find_by_id(report_subcategory.items, flow_entity.id)
                         if report_entity is None:
                             report_subcategory.items.append(flow_entity)
                         else:
-                            report_entity.total = add_to_total_with_offset(report_entity.total, line.total, offset)
+                            report_entity.total = sum_lists(report_entity.total, flow_report_subcategory.total)
                             report_assembly = find_by_id(report_entity.items, flow.assembly_id)
                             flow_assembly = flow_entity.items[0]
                             if report_assembly is None:
@@ -136,15 +137,15 @@ class PLService:
 
             if flow_report_taxes:
                 taxes.total = add_to_total_with_offset(taxes.total, flow_report_taxes.total, offset)
-                for line in flow_report_taxes.items:
-                    report_subcategory = find_by_id(taxes.items, line.id)
-                    report_subcategory.total = add_to_total_with_offset(report_subcategory.total, line.total, offset)
-                    for flow_entity in line.items:
+                for flow_report_subcategory in flow_report_taxes.items:
+                    report_subcategory = find_by_id(taxes.items, flow_report_subcategory.id)
+                    report_subcategory.total = sum_lists(report_subcategory.total, flow_report_subcategory.total)
+                    for flow_entity in flow_report_subcategory.items:
                         report_entity = find_by_id(report_subcategory.items, flow_entity.id)
                         if report_entity is None:
                             report_subcategory.items.append(flow_entity)
                         else:
-                            report_entity.total = add_to_total_with_offset(report_entity.total, line.total, offset)
+                            report_entity.total = sum_lists(report_entity.total, flow_report_subcategory.total)
                             report_assembly = find_by_id(report_entity.items, flow.assembly_id)
                             flow_assembly = flow_entity.items[0]
                             if report_assembly is None:
@@ -156,13 +157,13 @@ class PLService:
 
             if flow_report_dividends:
                 report_subcategory = dividends
-                report_subcategory.total = add_to_total_with_offset(report_subcategory.total, flow_report_dividends.total, offset)
+                report_subcategory.total = sum_lists(report_subcategory.total, flow_report_dividends.total)
                 for flow_entity in flow_report_dividends.items:
                     report_entity = find_by_id(report_subcategory.items, flow_entity.id)
                     if report_entity is None:
                         report_subcategory.items.append(flow_entity)
                     else:
-                        report_entity.total = add_to_total_with_offset(report_entity.total, flow_report_dividends.total, offset)
+                        report_entity.total = sum_lists(report_entity.total, flow_report_dividends.total)
                         report_assembly = find_by_id(report_entity.items, flow.assembly_id)
                         flow_assembly = flow_entity.items[0]
                         if report_assembly is None:
@@ -185,9 +186,9 @@ class PLService:
                             for flow in assembly.flows:
                                 flow.total = fix_length(round_list(aggregate_to_yearly(flow.total), 0), len)
                 else:
-                    for line in category.items:
-                        line.total = fix_length(round_list(aggregate_to_yearly(line.total), 0), len)
-                        for entity in line.items:
+                    for flow_report_subcategory in category.items:
+                        flow_report_subcategory.total = fix_length(round_list(aggregate_to_yearly(flow_report_subcategory.total), 0), len)
+                        for entity in flow_report_subcategory.items:
                             entity.total = fix_length(round_list(aggregate_to_yearly(entity.total), 0), len)
                             for assembly in entity.items:
                                 assembly.total = fix_length(round_list(aggregate_to_yearly(assembly.total), 0), len)
@@ -206,9 +207,9 @@ class PLService:
                             for flow in assembly.flows:
                                 flow.total = fix_length(round_list(aggregate_to_quarterly(flow.total), 0), len)
                 else:
-                    for line in category.items:
-                        line.total = fix_length(round_list(aggregate_to_quarterly(line.total), 0), len)
-                        for entity in line.items:
+                    for flow_report_subcategory in category.items:
+                        flow_report_subcategory.total = fix_length(round_list(aggregate_to_quarterly(flow_report_subcategory.total), 0), len)
+                        for entity in flow_report_subcategory.items:
                             entity.total = fix_length(round_list(aggregate_to_quarterly(entity.total), 0), len)
                             for assembly in entity.items:
                                 assembly.total = fix_length(round_list(aggregate_to_quarterly(assembly.total), 0), len)
@@ -227,9 +228,9 @@ class PLService:
                             for flow in assembly.flows:
                                 flow.total = fix_length(round_list(flow.total, 0), len)
                 else:
-                    for line in category.items:
-                        line.total = fix_length(round_list(line.total, 0), len)
-                        for entity in line.items:
+                    for flow_report_subcategory in category.items:
+                        flow_report_subcategory.total = fix_length(round_list(flow_report_subcategory.total, 0), len)
+                        for entity in flow_report_subcategory.items:
                             entity.total = fix_length(round_list(entity.total, 0), len)
                             for assembly in entity.items:
                                 assembly.total = fix_length(round_list(assembly.total, 0), len)
@@ -250,9 +251,9 @@ class PLService:
                             for flow in assembly.flows:
                                 flow.total = fix_length(round_list(flow.total[start_month:], 0), len)
                 else:
-                    for line in category.items:
-                        line.total = fix_length(round_list(line.total[start_month:], 0), len)
-                        for entity in line.items:
+                    for flow_report_subcategory in category.items:
+                        flow_report_subcategory.total = fix_length(round_list(flow_report_subcategory.total[start_month:], 0), len)
+                        for entity in flow_report_subcategory.items:
                             entity.total = fix_length(round_list(entity.total[start_month:], 0), len)
                             for assembly in entity.items:
                                 assembly.total = fix_length(round_list(assembly.total[start_month:], 0), len)
@@ -262,14 +263,14 @@ class PLService:
         # 6. serve back the update BS bucket
         return ReportOutput(report=[direct, indirect, non_operating, taxes, dividends])
 
-    def build_flow_report(self, flow_container: InputFlowContainer, period: str, total_decimals: int = 0) -> ReportOutput:
+    def build_flow_report(self, flow_container: InputFlowContainer, period: str, total_decimals: int = 0, offset: int = 0) -> ReportOutput:
 
         flow = flow_container.flow
 
         if flow.profit_loss == 'none':
             return ReportOutput(report=[])
 
-        years_to_forecast = max(flow_container.min_years, get_forecast_length(flow))
+        years_to_forecast = max(flow_container.min_years, get_forecast_length(flow) + ceil(offset / 12))
 
         zero_total = zero_list(period, years_to_forecast)
 
@@ -303,7 +304,7 @@ class PLService:
         total_retained_earnings = zero_total
         if flow.balance_sheet_subcategory == 'retained-earnings':
             unit_recognition = prune_pricing(flow_container.flow, flow.pricing.recognition)
-            total_retained_earnings = self.get_flow_total(flow_container, unit_recognition)
+            total_retained_earnings = apply_offset(self.get_flow_total(flow_container, unit_recognition), offset)
 
         # handle total scaling to requested period
         if period == 'yearly':

@@ -20,15 +20,16 @@ from src.utils.flow_utils import \
     zero_list, \
     get_offset_to_project, \
     find_create_assembly_tree, \
-    sum_lists
+    sum_lists, \
+    apply_offset
 
 
 class CFService:
 
     def build_project_report(self, project_container: InputProjectContainer, period: str) -> ReportOutput:
 
-        offsets = [get_offset_to_project(project_container.project, flow) / 12 for flow in project_container.flows]
-        years_to_forecast = [get_forecast_length(flow) + offset for flow, offset in zip(project_container.flows, offsets)]
+        offsets = [get_offset_to_project(project_container.project, flow) for flow in project_container.flows]
+        years_to_forecast = [get_forecast_length(flow) + ceil(offset / 12) for flow, offset in zip(project_container.flows, offsets)]
         years_to_forecast = ceil(max(project_container.min_years, *years_to_forecast))
 
         # 1. initialize the report components (categories and subcategories and zero totals)
@@ -62,23 +63,23 @@ class CFService:
 
             flow_container = InputFlowContainer(min_years=years_to_forecast, flow=flow)
             # get all monthly periods
-            flow_report = self.build_flow_report(flow_container, period='monthly', total_decimals=8)
+            flow_report = self.build_flow_report(flow_container, period='monthly', total_decimals=8, offset=offset)
             flow_report_operating = find_by_id(flow_report.report, 'operating')
             flow_report_investing = find_by_id(flow_report.report, 'investing')
             flow_report_financing = find_by_id(flow_report.report, 'financing')
 
             # add totals
             if flow_report_operating:
-                operating.total = add_to_total_with_offset(operating.total, flow_report_operating.total, offset)
-                for line in flow_report_operating.items:
-                    report_subcategory = find_by_id(operating.items, line.id)
-                    report_subcategory.total = add_to_total_with_offset(report_subcategory.total, line.total, offset)
-                    for flow_entity in line.items:
+                operating.total = sum_lists(operating.total, flow_report_operating.total)
+                for flow_report_subcategory in flow_report_operating.items:
+                    report_subcategory = find_by_id(operating.items, flow_report_subcategory.id)
+                    report_subcategory.total = sum_lists(report_subcategory.total, flow_report_subcategory.total)
+                    for flow_entity in flow_report_subcategory.items:
                         report_entity = find_by_id(report_subcategory.items, flow_entity.id)
                         if report_entity is None:
                             report_subcategory.items.append(flow_entity)
                         else:
-                            report_entity.total = add_to_total_with_offset(report_entity.total, line.total, offset)
+                            report_entity.total = sum_lists(report_entity.total, flow_report_subcategory.total)
                             report_assembly = find_by_id(report_entity.items, flow.assembly_id)
                             flow_assembly = flow_entity.items[0]
                             if report_assembly is None:
@@ -89,16 +90,16 @@ class CFService:
                                 report_assembly.flows.extend(flow_assembly.flows)
 
             if flow_report_investing:
-                investing.total = add_to_total_with_offset(investing.total, flow_report_investing.total, offset)
-                for line in flow_report_investing.items:
-                    report_subcategory = find_by_id(investing.items, line.id)
-                    report_subcategory.total = add_to_total_with_offset(report_subcategory.total, line.total, offset)
-                    for flow_entity in line.items:
+                investing.total = sum_lists(investing.total, flow_report_investing.total, offset)
+                for flow_report_subcategory in flow_report_investing.items:
+                    report_subcategory = find_by_id(investing.items, flow_report_subcategory.id)
+                    report_subcategory.total = sum_lists(report_subcategory.total, flow_report_subcategory.total)
+                    for flow_entity in flow_report_subcategory.items:
                         report_entity = find_by_id(report_subcategory.items, flow_entity.id)
                         if report_entity is None:
                             report_subcategory.items.append(flow_entity)
                         else:
-                            report_entity.total = add_to_total_with_offset(report_entity.total, line.total, offset)
+                            report_entity.total = sum_lists(report_entity.total, flow_report_subcategory.total)
                             report_assembly = find_by_id(report_entity.items, flow.assembly_id)
                             flow_assembly = flow_entity.items[0]
                             if report_assembly is None:
@@ -109,16 +110,16 @@ class CFService:
                                 report_assembly.flows.extend(flow_assembly.flows)
 
             if flow_report_financing:
-                financing.total = add_to_total_with_offset(financing.total, flow_report_financing.total, offset)
-                for line in flow_report_financing.items:
-                    report_subcategory = find_by_id(financing.items, line.id)
-                    report_subcategory.total = add_to_total_with_offset(report_subcategory.total, line.total, offset)
-                    for flow_entity in line.items:
+                financing.total = sum_lists(financing.total, flow_report_financing.total)
+                for flow_report_subcategory in flow_report_financing.items:
+                    report_subcategory = find_by_id(financing.items, flow_report_subcategory.id)
+                    report_subcategory.total = sum_lists(report_subcategory.total, flow_report_subcategory.total)
+                    for flow_entity in flow_report_subcategory.items:
                         report_entity = find_by_id(report_subcategory.items, flow_entity.id)
                         if report_entity is None:
                             report_subcategory.items.append(flow_entity)
                         else:
-                            report_entity.total = add_to_total_with_offset(report_entity.total, line.total, offset)
+                            report_entity.total = sum_lists(report_entity.total, flow_report_subcategory.total)
                             report_assembly = find_by_id(report_entity.items, flow.assembly_id)
                             flow_assembly = flow_entity.items[0]
                             if report_assembly is None:
@@ -187,11 +188,11 @@ class CFService:
 
         return ReportOutput(report=[operating, investing, financing])
 
-    def build_flow_report(self, flow_container: InputFlowContainer, period: str, total_decimals: int = 0) -> ReportOutput:
+    def build_flow_report(self, flow_container: InputFlowContainer, period: str, total_decimals: int = 0, offset: int = 0) -> ReportOutput:
 
         flow = flow_container.flow
 
-        years_to_forecast = max(flow_container.min_years, get_forecast_length(flow))
+        years_to_forecast = max(flow_container.min_years, get_forecast_length(flow) + ceil(offset / 12))
 
         # 1. initialize the report components (categories and subcategories and zero totals)
 
@@ -216,7 +217,7 @@ class CFService:
 
         # cash
         unit_cash = prune_pricing(flow_container.flow, flow.pricing.cash)
-        total_cash = self.get_flow_total(flow_container, unit_cash)
+        total_cash = apply_offset(self.get_flow_total(flow_container, unit_cash), offset)
 
         # handle total scaling to requested period
         if period == 'yearly':

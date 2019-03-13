@@ -117,8 +117,13 @@ def substract_lists(list1: Sequence[Number], list2: Sequence[Number], fillvalue:
 
 def add_to_total_with_offset(total: List[Number], list_to_add: List[Number], offset: int = 0, fillvalue: float = 0) -> \
         List[Number]:
-    list_with_offset = pad(list_to_add, offset, 0, fillvalue) if offset > 0 else list_to_add[-offset:]
+    list_with_offset = apply_offset(list_to_add, offset, fillvalue)
     return sum_lists(total, list_with_offset, fillvalue=fillvalue)
+
+
+def apply_offset(lst: List[Number], offset: int = 0, fillvalue: float = 0) -> \
+        List[Number]:
+    return pad(lst, offset, 0, fillvalue) if offset > 0 else lst[-offset:]
 
 
 def multiply_list_by_factor(lst: Sequence[float], factor: float) -> List[float]:

@@ -22,15 +22,16 @@ from src.utils.flow_utils import \
     prune_pricing, \
     zero_list, \
     get_offset_to_project, \
-    find_create_assembly_tree
+    find_create_assembly_tree, \
+    apply_offset
 
 
 class BSService:
 
     def build_project_report(self, project_container: InputProjectContainer, period: str) -> ReportOutput:
 
-        offsets = [get_offset_to_project(project_container.project, flow) / 12 for flow in project_container.flows]
-        years_to_forecast = [get_forecast_length(flow) + offset for flow, offset in zip(project_container.flows, offsets)]
+        offsets = [get_offset_to_project(project_container.project, flow) for flow in project_container.flows]
+        years_to_forecast = [get_forecast_length(flow) + ceil(offset / 12) for flow, offset in zip(project_container.flows, offsets)]
         years_to_forecast = ceil(max(project_container.min_years, *years_to_forecast))
 
         # 1. initialize the report components (categories and subcategories and zero totals)
@@ -67,27 +68,27 @@ class BSService:
 
             flow_container = InputFlowContainer(min_years=years_to_forecast, flow=flow)
             # get all monthly periods
-            flow_report = self.build_flow_report(flow_container, period='monthly', total_decimals=8)
+            flow_report = self.build_flow_report(flow_container, period='monthly', total_decimals=8, offset=offset)
             flow_report_assets = find_by_id(flow_report.report, 'assets')
             flow_report_liabilities_equity = find_by_id(flow_report.report, 'liabilities-equity')
             flow_report_liabilities = find_by_id(flow_report_liabilities_equity.items, 'liabilities')
             flow_report_equity = find_by_id(flow_report_liabilities_equity.items, 'equity')
 
             # add totals
-            assets.total = add_to_total_with_offset(assets.total, flow_report_assets.total, offset)
-            liabilities_equity.total = add_to_total_with_offset(liabilities_equity.total, flow_report_liabilities_equity.total, offset)
-            liabilities.total = add_to_total_with_offset(liabilities.total, flow_report_liabilities.total, offset)
-            equity.total = add_to_total_with_offset(equity.total, flow_report_equity.total, offset)
+            assets.total = sum_lists(assets.total, flow_report_assets.total)
+            liabilities_equity.total = sum_lists(liabilities_equity.total, flow_report_liabilities_equity.total)
+            liabilities.total = sum_lists(liabilities.total, flow_report_liabilities.total)
+            equity.total = sum_lists(equity.total, flow_report_equity.total)
 
-            for line in flow_report_assets.items:
-                report_subcategory = find_by_id(assets.items, line.id)
-                report_subcategory.total = add_to_total_with_offset(report_subcategory.total, line.total, offset)
-                for flow_entity in line.items:
+            for flow_report_subcategory in flow_report_assets.items:
+                report_subcategory = find_by_id(assets.items, flow_report_subcategory.id)
+                report_subcategory.total = sum_lists(report_subcategory.total, flow_report_subcategory.total)
+                for flow_entity in flow_report_subcategory.items:
                     report_entity = find_by_id(report_subcategory.items, flow_entity.id)
                     if report_entity is None:
                         report_subcategory.items.append(flow_entity)
                     else:
-                        report_entity.total = add_to_total_with_offset(report_entity.total, line.total, offset)
+                        report_entity.total = sum_lists(report_entity.total, flow_report_subcategory.total)
                         report_assembly = find_by_id(report_entity.items, flow.assembly_id)
                         flow_assembly = flow_entity.items[0]
                         if report_assembly is None:
@@ -97,15 +98,15 @@ class BSService:
                             flow_assembly = flow_entity.items[0]
                             report_assembly.flows.extend(flow_assembly.flows)
 
-            for line in flow_report_liabilities.items:
-                report_subcategory = find_by_id(liabilities.items, line.id)
-                report_subcategory.total = add_to_total_with_offset(report_subcategory.total, line.total, offset)
-                for flow_entity in line.items:
+            for flow_report_subcategory in flow_report_liabilities.items:
+                report_subcategory = find_by_id(liabilities.items, flow_report_subcategory.id)
+                report_subcategory.total = sum_lists(report_subcategory.total, flow_report_subcategory.total)
+                for flow_entity in flow_report_subcategory.items:
                     report_entity = find_by_id(report_subcategory.items, flow_entity.id)
                     if report_entity is None:
                         report_subcategory.items.append(flow_entity)
                     else:
-                        report_entity.total = add_to_total_with_offset(report_entity.total, line.total, offset)
+                        report_entity.total = sum_lists(report_entity.total, flow_report_subcategory.total)
                         report_assembly = find_by_id(report_entity.items, flow.assembly_id)
                         flow_assembly = flow_entity.items[0]
                         if report_assembly is None:
@@ -115,15 +116,15 @@ class BSService:
                             flow_assembly = flow_entity.items[0]
                             report_assembly.flows.extend(flow_assembly.flows)
 
-            for line in flow_report_equity.items:
-                report_subcategory = find_by_id(equity.items, line.id)
-                report_subcategory.total = add_to_total_with_offset(report_subcategory.total, line.total, offset)
-                for flow_entity in line.items:
+            for flow_report_subcategory in flow_report_equity.items:
+                report_subcategory = find_by_id(equity.items, flow_report_subcategory.id)
+                report_subcategory.total = sum_lists(report_subcategory.total, flow_report_subcategory.total)
+                for flow_entity in flow_report_subcategory.items:
                     report_entity = find_by_id(report_subcategory.items, flow_entity.id)
                     if report_entity is None:
                         report_subcategory.items.append(flow_entity)
                     else:
-                        report_entity.total = add_to_total_with_offset(report_entity.total, line.total, offset)
+                        report_entity.total = sum_lists(report_entity.total, flow_report_subcategory.total)
                         report_assembly = find_by_id(report_entity.items, flow.assembly_id)
                         flow_assembly = flow_entity.items[0]
                         if report_assembly is None:
@@ -208,11 +209,11 @@ class BSService:
 
         return ReportOutput(report=[assets, liabilities_equity])
 
-    def build_flow_report(self, flow_container: InputFlowContainer, period: str, total_decimals: int = 0) -> ReportOutput:
+    def build_flow_report(self, flow_container: InputFlowContainer, period: str, total_decimals: int = 0, offset: int = 0) -> ReportOutput:
 
         flow = flow_container.flow
 
-        years_to_forecast = max(flow_container.min_years, get_forecast_length(flow))
+        years_to_forecast = max(flow_container.min_years, get_forecast_length(flow) + ceil(offset / 12))
 
         # 1. initialize the report components (categories and subcategories and zero totals)
 
@@ -242,11 +243,11 @@ class BSService:
         invoice_cash_delta = invoice_cash_delta[:useful_len(invoice_cash_delta)]
 
         # cash
-        total_cash = self.get_flow_total(flow_container, unit_cash)
+        total_cash = apply_offset(self.get_flow_total(flow_container, unit_cash), offset)
         total_cash_cumul = cumulative_sum(total_cash)
 
         # recognition
-        total_recognition = self.get_flow_total(flow_container, unit_recognition)
+        total_recognition = apply_offset(self.get_flow_total(flow_container, unit_recognition), offset)
 
         # retained earnings
         total_retained_earnings = cumulative_sum(total_recognition)
@@ -263,32 +264,32 @@ class BSService:
         unit_receivable = [receivable if receivable >= 0 and invoice <= recog else 0
                            for receivable, recog, invoice in zip_receivable_payable]
         unit_receivable = unit_receivable[:useful_len(unit_receivable)]
-        total_receivable = self.get_flow_total(flow_container, unit_receivable)
+        total_receivable = apply_offset(self.get_flow_total(flow_container, unit_receivable), offset)
 
         # unearned
         unit_unearned = [unearned if unearned < 0 else 0 for unearned in recog_cash_delta]
         unit_unearned = unit_unearned[:useful_len(unit_unearned)]
-        total_unearned = self.get_flow_total(flow_container, unit_unearned)
+        total_unearned = apply_offset(self.get_flow_total(flow_container, unit_unearned), offset)
 
         # payable
         unit_payable = [payable if payable < 0 and invoice >= recog else 0
                         for payable, recog, invoice in zip_receivable_payable]
         unit_payable = unit_payable[:useful_len(unit_payable)]
-        total_payable = self.get_flow_total(flow_container, unit_payable)
+        total_payable = apply_offset(self.get_flow_total(flow_container, unit_payable), offset)
 
         # prepaid
         unit_prepaid = [-prepaid if prepaid > 0 else 0 for prepaid in recog_cash_delta]
-        total_prepaid = self.get_flow_total(flow_container, unit_prepaid)
+        total_prepaid = apply_offset(self.get_flow_total(flow_container, unit_prepaid), offset)
 
         # accrued income
         unit_accrued_income = [delta if delta > 0 else 0 for delta in recog_cash_delta]
         unit_accrued_income = substract_lists(unit_accrued_income, unit_receivable)
-        total_accrued_income = self.get_flow_total(flow_container, unit_accrued_income)
+        total_accrued_income = apply_offset(self.get_flow_total(flow_container, unit_accrued_income), offset)
 
         # accrued income
         unit_accrued_expense = [delta if delta < 0 else 0 for delta in recog_cash_delta]
         unit_accrued_expense = substract_lists(unit_accrued_expense, unit_payable)
-        total_accrued_expense = self.get_flow_total(flow_container, unit_accrued_expense)
+        total_accrued_expense = apply_offset(self.get_flow_total(flow_container, unit_accrued_expense), offset)
 
         # depreciation
         # depreciation_start_month = len(unit_recognition)
@@ -296,7 +297,7 @@ class BSService:
         # asset_useful_life_in_months = flow.asset_useful_life * 12
         # depreciation_per_month = (sum(unit_recognition) - salvage_value) / asset_useful_life_in_months if asset_useful_life_in_months > 0 else 0
         # unit_total_depreciation = pad([depreciation_per_month] * asset_useful_life_in_months, depreciation_start_month)
-        # total_depreciation = self.get_flow_total(flow_container, unit_total_depreciation)
+        # total_depreciation = apply_offset(self.get_flow_total(flow_container, unit_total_depreciation), offset)
         # total_depreciation_cumul = cumulative_sum(total_depreciation)
 
         # handle total scaling to requested period
