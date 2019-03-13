@@ -404,15 +404,14 @@ class BSService:
                 'equity': equity_subcategories
             }
             target_subcategory = map_to_category[flow.balance_sheet][flow.balance_sheet_subcategory]
-            if target_subcategory:
-                total = round_list(total_retained_earnings, total_decimals)
-                if useful_len(total) > 0:
-                    if flow.balance_sheet == 'assets':
-                        total = negate_list(total)
-                    target_subcategory.raw_total = total_retained_earnings
-                    target_subcategory.total = total
-                    category = find_create_assembly_tree(target_subcategory, flow, total)
-                    category.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
+            if target_subcategory and useful_len(total_retained_earnings) > 0:
+                raw_total = total_retained_earnings
+                raw_total = negate_list(raw_total) if flow.balance_sheet == 'assets' else raw_total
+                total = round_list(raw_total, total_decimals)
+                target_subcategory.raw_total = raw_total
+                target_subcategory.total = total
+                category = find_create_assembly_tree(target_subcategory, flow, total)
+                category.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
 
         # 4. aggregate subcategories into subtotals
 
