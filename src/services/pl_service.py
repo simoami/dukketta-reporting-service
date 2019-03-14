@@ -95,7 +95,7 @@ class PLService:
 
 
             if flow_report_indirect:
-                indirect.total = add_to_total_with_offset(indirect.total, flow_report_indirect.total, offset)
+                indirect.total = sum_lists(indirect.total, flow_report_indirect.total)
                 for flow_report_subcategory in flow_report_indirect.items:
                     report_subcategory = find_by_id(indirect.items, flow_report_subcategory.id)
                     report_subcategory.total = sum_lists(report_subcategory.total, flow_report_subcategory.total)
@@ -115,7 +115,7 @@ class PLService:
                                 report_assembly.flows.extend(flow_assembly.flows)
 
             if flow_report_non_operating:
-                non_operating.total = add_to_total_with_offset(non_operating.total, flow_report_non_operating.total, offset)
+                non_operating.total = sum_lists(non_operating.total, flow_report_non_operating.total)
                 for flow_report_subcategory in flow_report_non_operating.items:
                     report_subcategory = find_by_id(non_operating.items, flow_report_subcategory.id)
                     report_subcategory.total = sum_lists(report_subcategory.total, flow_report_subcategory.total)
@@ -135,7 +135,7 @@ class PLService:
                                 report_assembly.flows.extend(flow_assembly.flows)
 
             if flow_report_taxes:
-                taxes.total = add_to_total_with_offset(taxes.total, flow_report_taxes.total, offset)
+                taxes.total = sum_lists(taxes.total, flow_report_taxes.total)
                 for flow_report_subcategory in flow_report_taxes.items:
                     report_subcategory = find_by_id(taxes.items, flow_report_subcategory.id)
                     report_subcategory.total = sum_lists(report_subcategory.total, flow_report_subcategory.total)
