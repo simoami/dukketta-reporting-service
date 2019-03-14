@@ -735,6 +735,8 @@ definitions:
       assetUsefulLife:
         type: integer
         default: 0
+      startOffset:
+        type: integer
       balanceSheet:
         type: string
         enum:
