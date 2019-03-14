@@ -44,7 +44,7 @@ class Flow(BaseModel):
         'project_id': str,
         'entity_id': str,
         'assembly_id': str,
-        'start_period': str,
+        'start_offset': int,
         'asset_useful_life': int,
         'balance_sheet': str,
         'balance_sheet_subcategory': str,
@@ -65,7 +65,7 @@ class Flow(BaseModel):
         'project_id': 'projectId',
         'entity_id': 'entityId',
         'assembly_id': 'assemblyId',
-        'start_period': 'startPeriod',
+        'start_offset': 'startOffset',
         'asset_useful_life': 'assetUsefulLife',
         'balance_sheet': 'balanceSheet',
         'balance_sheet_subcategory': 'balanceSheetSubcategory',
@@ -92,7 +92,7 @@ class Flow(BaseModel):
     # _forecast: FlowForecast
     # _seasonality: List[float]
 
-    def __init__(self, id=None, name=None, type=None, project_id=None, entity_id=None, assembly_id=None, start_period=None, asset_useful_life=None, pricing=None, forecast=None, seasonality=None, balance_sheet=None,
+    def __init__(self, id=None, name=None, type=None, project_id=None, entity_id=None, assembly_id=None, start_offset=None, asset_useful_life=None, pricing=None, forecast=None, seasonality=None, balance_sheet=None,
                  balance_sheet_subcategory=None, profit_loss=None, profit_loss_subcategory=None, cash_flow=None, entity=None, assembly=None):
 
         self._id = None
@@ -101,7 +101,7 @@ class Flow(BaseModel):
         self._project_id = None
         self._entity_id = None
         self._assembly_id = None
-        self._start_period = None
+        self._start_offset = None
         self._asset_useful_life = None
         self._balance_sheet = None
         self._balance_sheet_subcategory = None
@@ -128,8 +128,8 @@ class Flow(BaseModel):
             self.entity_id = entity_id
         if assembly_id is not None:
             self.assembly_id = assembly_id
-        if start_period is not None:
-            self.start_period = start_period
+        if start_offset is not None:
+            self.start_offset = start_offset
         if asset_useful_life is not None:
             self.asset_useful_life = asset_useful_life
         if profit_loss is not None:
@@ -235,12 +235,12 @@ class Flow(BaseModel):
         self._assembly_id = assembly_id
 
     @property
-    def start_period(self):
-        return self._start_period
+    def start_offset(self):
+        return self._start_offset
 
-    @start_period.setter
-    def start_period(self, start_period):
-        self._start_period = start_period
+    @start_offset.setter
+    def start_offset(self, start_offset):
+        self._start_offset = start_offset
 
     @property
     def asset_useful_life(self):

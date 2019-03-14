@@ -6,30 +6,30 @@ class Entity(BaseModel):
     swagger_types = {
         'id': str,
         'name': str,
-        'start_period': str,
+        'start_offset': int,
         'sort_order': int
     }
 
     attribute_map = {
         'id': 'id',
         'name': 'name',
-        'start_period': 'startPeriod',
+        'start_offset': 'startOffset',
         'sort_order': 'sortOrder'
     }
 
-    def __init__(self, id=None, name=None, start_period=None, sort_order=None):
+    def __init__(self, id=None, name=None, start_offset=None, sort_order=None):
 
         self._id = None
         self._name = None
-        self._start_period = None
+        self._start_offset = None
         self._sort_order = None
 
         if id is not None:
             self.id = id
         if name is not None:
             self.name = name
-        if start_period is not None:
-            self.start_period = start_period
+        if start_offset is not None:
+            self.start_offset = start_offset
         if sort_order is not None:
             self.sort_order = sort_order
 
@@ -76,12 +76,12 @@ class Entity(BaseModel):
         self._name = name
 
     @property
-    def start_period(self):
-        return self._start_period
+    def start_offset(self):
+        return self._start_offset
 
-    @start_period.setter
-    def start_period(self, start_period):
-        self._start_period = start_period
+    @start_offset.setter
+    def start_offset(self, start_offset):
+        self._start_offset = start_offset
 
     @property
     def sort_order(self):

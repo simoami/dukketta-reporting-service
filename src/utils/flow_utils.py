@@ -187,16 +187,6 @@ def zero_list(period: str, years_to_forecast: int):
     return [0] * length
 
 
-def get_offset_to_project(project, flow):
-    # determine project to flow date offset
-    offset = 0
-    if project.start_period and flow.start_period:
-        d1 = parse_ymd(project.start_period)
-        d2 = parse_ymd(flow.start_period)
-        offset = diff_month(d2, d1)
-    return offset
-
-
 def find_create_assembly_tree(category, flow: Flow, total: list):
     entity = find_by_id(category.items, flow.entity_id)
     if entity is None:

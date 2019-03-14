@@ -18,7 +18,6 @@ from src.utils.flow_utils import \
     get_forecast_length, \
     prune_pricing, \
     zero_list, \
-    get_offset_to_project, \
     find_create_assembly_tree, \
     sum_lists, \
     apply_offset
@@ -28,7 +27,7 @@ class CFService:
 
     def build_project_report(self, project_container: InputProjectContainer, period: str) -> ReportOutput:
 
-        offsets = [get_offset_to_project(project_container.project, flow) for flow in project_container.flows]
+        offsets = [flow.start_offset or 0 for flow in project_container.flows]
         years_to_forecast = [get_forecast_length(flow) + ceil(offset / 12) for flow, offset in zip(project_container.flows, offsets)]
         years_to_forecast = ceil(max(project_container.min_years, *years_to_forecast))
 
@@ -55,11 +54,7 @@ class CFService:
         for flow in project_container.flows:
 
             # determine project to flow date offset
-            offset = 0
-            if project_container.project.start_period and flow.start_period:
-                d1 = parse_ymd(project_container.project.start_period)
-                d2 = parse_ymd(flow.start_period)
-                offset = diff_month(d2, d1)
+            offset = flow.start_offset or 0
 
             flow_container = InputFlowContainer(min_years=years_to_forecast, flow=flow)
             # get all monthly periods
