@@ -735,7 +735,7 @@ definitions:
       assetUsefulLife:
         type: integer
         default: 0
-      startOffset:
+      startPeriod:
         type: integer
       balanceSheet:
         type: string
