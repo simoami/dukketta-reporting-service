@@ -485,7 +485,7 @@ class BSService:
 
         mapping = {
             'assets': {
-                'category': ReportOutputCategoryItem(id='assets', title='Assets', total_label='Total Assets', total=zero_total),
+                'category': ReportOutputCategoryItem(id='assets', title='Assets', type='group', total_label='Total Assets', total=zero_total),
                 'subcategories': {
                     'cash': ReportOutputItem(id='cash', title='Cash', total=zero_total, raw_total=zero_total),
                     'receivable': ReportOutputItem(id='receivable', title='Receivable', total=zero_total, raw_total=zero_total),
@@ -501,11 +501,11 @@ class BSService:
                 }
             },
             'liabilities_equity': {
-                'category': ReportOutputCategoryItem(id='liabilities-equity', title='Liabilities & Equity',
+                'category': ReportOutputCategoryItem(id='liabilities-equity', type='group',
                                                      total_label='Liabilities & Equity Total', total=zero_total),
                 'subcategories': {
                     'liabilities': {
-                        'category': ReportOutputCategoryItem(id='liabilities', title='Liabilities', total_label='Total Liabilities',
+                        'category': ReportOutputCategoryItem(id='liabilities', title='Liabilities', type='group', total_label='Total Liabilities',
                                                              total=zero_total),
                         'subcategories': {
                             'accrued-expense': ReportOutputItem(id='accrued-expense', title='Accrued Expense',
@@ -520,7 +520,7 @@ class BSService:
                         }
                     },
                     'equity': {
-                        'category': ReportOutputCategoryItem(id='equity', title='Equity', total_label='Total Equity',
+                        'category': ReportOutputCategoryItem(id='equity', title='Equity', type='group', total_label='Total Equity',
                                                              total=zero_total),
                         'subcategories': {
                             'funding': ReportOutputItem(id='funding', title='Funding', total=zero_total,

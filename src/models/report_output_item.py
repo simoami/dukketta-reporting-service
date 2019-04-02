@@ -8,22 +8,28 @@ class ReportOutputItem(BaseModel):
     swagger_types = {
         'id': str,
         'title': str,
+        'type': str,
+        'total_label': str,
         'total': List[float],
-        'items': List[ReportEntity]
+        'items': List
     }
 
     attribute_map = {
         'id': 'id',
         'title': 'title',
+        'type': 'type',
+        'total_label': 'totalLabel',
         'total': 'total',
         'items': 'items'
     }
 
-    def __init__(self, id=None, title=None, total=None, raw_total: List[float] = None, items=None):
+    def __init__(self, id=None, title=None, type="item", total_label=None, total=None, raw_total: List[float] = None, items=None):
         """ReportOutputItem - a model defined in Swagger"""
 
         self._id = None
         self._title = None
+        self._type = None
+        self._total_label = None
         self._total = []
         self._raw_total = []
         self._items = []
@@ -32,6 +38,10 @@ class ReportOutputItem(BaseModel):
         self.id = id
         if title is not None:
             self.title = title
+        if type is not None:
+            self.type = type
+        if total_label is not None:
+            self.total_label = total_label
         if total is not None:
             self.total = total
         if raw_total is not None:
@@ -82,6 +92,42 @@ class ReportOutputItem(BaseModel):
         """
 
         self._title = title
+
+    @property
+    def type(self):
+        return self._type
+
+    @type.setter
+    def type(self, type):
+        allowed_values = ["group", "section", "item", "total"]
+        if type not in allowed_values:
+            raise ValueError(
+                "Invalid value for `type` ({0}), must be one of {1}"
+                .format(type, allowed_values)
+            )
+
+        self._type = type
+
+    @property
+    def total_label(self):
+        """Gets the total_label of this ReportOutputCategoryItem.  # noqa: E501
+
+
+        :return: The total_label of this ReportOutputCategoryItem.  # noqa: E501
+        :rtype: str
+        """
+        return self._total_label
+
+    @total_label.setter
+    def total_label(self, total_label):
+        """Sets the total_label of this ReportOutputCategoryItem.
+
+
+        :param total_label: The total_label of this ReportOutputCategoryItem.  # noqa: E501
+        :type: str
+        """
+
+        self._total_label = total_label
 
     @property
     def total(self):

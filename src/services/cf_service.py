@@ -254,7 +254,8 @@ class CFService:
                 category = find_create_assembly_tree(target_subcategory, flow, total)
                 category.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
 
-        return ReportOutput(report=[target_category] if target_category else [])
+        # return ReportOutput(report=[target_category] if target_category else [])
+        return ReportOutput(report=[operating, investing, financing])
 
     @staticmethod
     def get_flow_total(flow_container: InputFlowContainer, pricing: Sequence[float]):
@@ -296,7 +297,7 @@ class CFService:
 
         mapping = {
             'operating': {
-                'category': ReportOutputCategoryItem(id='operating', title='Operating', total_label='Total Operating', total=zero_total),
+                'category': ReportOutputCategoryItem(id='operating', title='Operating', type='group', total_label='Total Operating', total=zero_total),
                 'subcategories': {
                     'revenue': ReportOutputItem(id='revenue', title='Revenue', total=zero_total, raw_total=zero_total),
                     'cogs': ReportOutputItem(id='cogs', title='COGS', total=zero_total, raw_total=zero_total),
@@ -312,7 +313,7 @@ class CFService:
                 }
             },
             'investing': {
-                'category': ReportOutputCategoryItem(id='investing', title='Investing', total_label='Total Investing', total=zero_total),
+                'category': ReportOutputCategoryItem(id='investing', title='Investing', type='group', total_label='Total Investing', total=zero_total),
                 'subcategories': {
                     'capital-expenditure': ReportOutputItem(id='capital-expenditure', title='Capital Expenditure', total=zero_total, raw_total=zero_total),
                     'interest-income': ReportOutputItem(id='interest-income', title='Interest Income', total=zero_total, raw_total=zero_total),
@@ -327,7 +328,7 @@ class CFService:
                 }
             },
             'financing': {
-                'category': ReportOutputCategoryItem(id='financing', title='Financing', total_label='Total Financing', total=zero_total),
+                'category': ReportOutputCategoryItem(id='financing', title='Financing', type='group', total_label='Total Financing', total=zero_total),
                 'subcategories': {
                     'interest-income': ReportOutputItem(id='interest-income', title='Interest Income', total=zero_total, raw_total=zero_total),
                     'interest-expense': ReportOutputItem(id='interest-expense', title='Interest Expense', total=zero_total, raw_total=zero_total),

@@ -8,6 +8,7 @@ class ReportOutputCategoryItem(BaseModel):
     swagger_types = {
         'id': str,
         'title': str,
+        'type': str,
         'total_label': str,
         'total': List[float],
         'items': List
@@ -16,16 +17,18 @@ class ReportOutputCategoryItem(BaseModel):
     attribute_map = {
         'id': 'id',
         'title': 'title',
+        'type': 'type',
         'total_label': 'totalLabel',
         'total': 'total',
         'items': 'items'
     }
 
-    def __init__(self, id=None, title=None, total_label=None, total=None, items=None):  # noqa: E501
+    def __init__(self, id=None, title=None, type=None, total_label=None, total=None, items=None):  # noqa: E501
         """ReportOutputCategoryItem - a model defined in Swagger"""  # noqa: E501
 
         self._id = None
         self._title = None
+        self._type = None
         self._total_label = None
         self._total = []
         self._items = []
@@ -34,6 +37,8 @@ class ReportOutputCategoryItem(BaseModel):
         self.id = id
         if title is not None:
             self.title = title
+        if type is not None:
+            self.type = type
         if total_label is not None:
             self.total_label = total_label
         if total is not None:
@@ -84,6 +89,21 @@ class ReportOutputCategoryItem(BaseModel):
         """
 
         self._title = title
+
+    @property
+    def type(self):
+        return self._type
+
+    @type.setter
+    def type(self, type):
+        allowed_values = ["group", "section"]
+        if type not in allowed_values:
+            raise ValueError(
+                "Invalid value for `type` ({0}), must be one of {1}"
+                .format(type, allowed_values)
+            )
+
+        self._type = type
 
     @property
     def total_label(self):

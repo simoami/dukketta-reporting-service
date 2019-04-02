@@ -635,6 +635,11 @@ definitions:
         type: string
       title:
         type: string
+        enum:
+          - group
+          - section
+      type:
+        type: string
       totalLabel:
         type: string
       total:
@@ -655,6 +660,13 @@ definitions:
         type: string
       title:
         type: string
+      type:
+        type: string
+        enum:
+          - group
+          - section
+          - total
+          - item
       totalLabel:
         type: string
       total:
