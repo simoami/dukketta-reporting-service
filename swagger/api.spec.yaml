@@ -627,6 +627,10 @@ definitions:
         type: array
         items:
           "$ref": "#/definitions/ReportOutputCategoryItem"
+      reportDate:
+        type: string
+      reportDuration:
+        type: integer
   ReportOutputCategoryItem:
     type: object
     title: ReportOutputCategoryItem

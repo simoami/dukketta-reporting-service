@@ -1,8 +1,8 @@
+from time import time
 from typing import Sequence
 from math import ceil
 from src.utils.common import element, diff_month, parse_ymd, find_by_id
-from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, ReportOutputCategoryItem, \
-    ReportOutputItem, ReportFlow
+from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, ReportOutputItem, ReportFlow
 
 from src.utils.flow_utils import \
     useful_len, \
@@ -26,6 +26,8 @@ from src.utils.flow_utils import \
 class CFService:
 
     def build_project_report(self, project_container: InputProjectContainer, period: str) -> ReportOutput:
+
+        start = time()
 
         offsets = [flow.start_period or 0 for flow in project_container.flows]
         years_to_forecast = [get_forecast_length(flow) + ceil(offset / 12) for flow, offset in zip(project_container.flows, offsets)]
@@ -181,9 +183,13 @@ class CFService:
 
         # 6. serve back the update BS bucket
 
-        return ReportOutput(report=[operating, investing, financing])
+        end = time()
+
+        return ReportOutput(report=[operating, investing, financing], report_duration=round((end-start)*1000))
 
     def build_flow_report(self, flow_container: InputFlowContainer, period: str, total_decimals: int = 0, offset: int = 0) -> ReportOutput:
+
+        start = time()
 
         flow = flow_container.flow
 
@@ -254,8 +260,10 @@ class CFService:
                 category = find_create_assembly_tree(target_subcategory, flow, total)
                 category.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
 
+        end = time()
+
         # return ReportOutput(report=[target_category] if target_category else [])
-        return ReportOutput(report=[operating, investing, financing])
+        return ReportOutput(report=[operating, investing, financing], report_duration=round((end-start)*1000))
 
     @staticmethod
     def get_flow_total(flow_container: InputFlowContainer, pricing: Sequence[float]):
@@ -297,7 +305,7 @@ class CFService:
 
         mapping = {
             'operating': {
-                'category': ReportOutputCategoryItem(id='operating', title='Operating', type='group', total_label='Total Operating', total=zero_total),
+                'category': ReportOutputItem(id='operating', title='Operating', type='group', total_label='Total Operating', total=zero_total),
                 'subcategories': {
                     'revenue': ReportOutputItem(id='revenue', title='Revenue', total=zero_total, raw_total=zero_total),
                     'cogs': ReportOutputItem(id='cogs', title='COGS', total=zero_total, raw_total=zero_total),
@@ -313,7 +321,7 @@ class CFService:
                 }
             },
             'investing': {
-                'category': ReportOutputCategoryItem(id='investing', title='Investing', type='group', total_label='Total Investing', total=zero_total),
+                'category': ReportOutputItem(id='investing', title='Investing', type='group', total_label='Total Investing', total=zero_total),
                 'subcategories': {
                     'capital-expenditure': ReportOutputItem(id='capital-expenditure', title='Capital Expenditure', total=zero_total, raw_total=zero_total),
                     'interest-income': ReportOutputItem(id='interest-income', title='Interest Income', total=zero_total, raw_total=zero_total),
@@ -328,7 +336,7 @@ class CFService:
                 }
             },
             'financing': {
-                'category': ReportOutputCategoryItem(id='financing', title='Financing', type='group', total_label='Total Financing', total=zero_total),
+                'category': ReportOutputItem(id='financing', title='Financing', type='group', total_label='Total Financing', total=zero_total),
                 'subcategories': {
                     'interest-income': ReportOutputItem(id='interest-income', title='Interest Income', total=zero_total, raw_total=zero_total),
                     'interest-expense': ReportOutputItem(id='interest-expense', title='Interest Expense', total=zero_total, raw_total=zero_total),

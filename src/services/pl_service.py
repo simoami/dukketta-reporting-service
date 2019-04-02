@@ -1,3 +1,4 @@
+from time import time
 from typing import Sequence
 from math import ceil
 from src.utils.common import element, find_by_id
@@ -27,6 +28,8 @@ from src.utils.flow_utils import \
 class PLService:
 
     def build_project_report(self, project_container: InputProjectContainer, period: str) -> ReportOutput:
+
+        start = time()
 
         offsets = [flow.start_period or 0 for flow in project_container.flows]
         years_to_forecast = [get_forecast_length(flow) + ceil(offset / 12) for flow, offset in zip(project_container.flows, offsets)]
@@ -138,7 +141,7 @@ class PLService:
         # calculate group totals
         group_total_operating_profit.total = sum_lists(direct.total, indirect.total)
         group_total_profit_before_taxes.total = sum_lists(group_total_operating_profit.total, non_operating.total)
-        group_total_net_income.total = substract_lists(group_total_profit_before_taxes.total, non_operating.total)
+        group_total_net_income.total = substract_lists(group_total_profit_before_taxes.total, taxes.total)
         group_total_retained_earnings.total = substract_lists(group_total_net_income.total, dividends.total)
 
         # crop or aggregate totals to the requested period
@@ -248,6 +251,8 @@ class PLService:
             for category in [group_total_operating_profit, group_total_profit_before_taxes, group_total_net_income, group_total_retained_earnings]:
                 category.total = fix_length(round_list(category.total[start_month:], 0), len)
 
+        end = time()
+
         # 6. serve back the update BS bucket
         return ReportOutput(report=[
             operating,
@@ -258,9 +263,11 @@ class PLService:
             group_total_net_income,
             dividends,
             group_total_retained_earnings
-        ])
+        ], report_duration=round((end-start)*1000))
 
     def build_flow_report(self, flow_container: InputFlowContainer, period: str, total_decimals: int = 0, offset: int = 0) -> ReportOutput:
+
+        start = time()
 
         flow = flow_container.flow
 
@@ -373,9 +380,10 @@ class PLService:
         # calculate group totals
         group_total_operating_profit.total = sum_lists(direct.total, indirect.total)
         group_total_profit_before_taxes.total = sum_lists(group_total_operating_profit.total, non_operating.total)
-        group_total_net_income.total = substract_lists(group_total_profit_before_taxes.total, non_operating.total)
+        group_total_net_income.total = substract_lists(group_total_profit_before_taxes.total, taxes.total)
         group_total_retained_earnings.total = substract_lists(group_total_net_income.total, dividends.total)
 
+        end = time()
         # return ReportOutput(report=[target_category] if target_category else [])
         return ReportOutput(report=[
             operating,
@@ -386,7 +394,7 @@ class PLService:
             group_total_net_income,
             dividends,
             group_total_retained_earnings
-        ])
+        ], report_duration=round((end-start)*1000))
 
     @staticmethod
     def get_flow_total(flow_container: InputFlowContainer, pricing: Sequence[float]):

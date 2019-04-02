@@ -1,8 +1,8 @@
+from time import time
 from math import ceil
 from typing import Sequence
 from src.utils.common import element, diff_month, parse_ymd, find_by_id
-from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, ReportOutputCategoryItem, \
-    ReportOutputItem, ReportFlow
+from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, ReportOutputItem, ReportFlow
 
 from src.utils.flow_utils import \
     useful_len, \
@@ -28,6 +28,8 @@ from src.utils.flow_utils import \
 class BSService:
 
     def build_project_report(self, project_container: InputProjectContainer, period: str) -> ReportOutput:
+
+        start = time()
 
         offsets = [flow.start_period or 0 for flow in project_container.flows]
         years_to_forecast = [get_forecast_length(flow) + ceil(offset / 12) for flow, offset in zip(project_container.flows, offsets)]
@@ -202,9 +204,13 @@ class BSService:
 
         # 6. serve back the update BS bucket
 
-        return ReportOutput(report=[assets, liabilities_equity])
+        end = time()
+
+        return ReportOutput(report=[assets, liabilities_equity], report_duration=round((end-start)*1000))
 
     def build_flow_report(self, flow_container: InputFlowContainer, period: str, total_decimals: int = 0, offset: int = 0) -> ReportOutput:
+
+        start = time()
 
         flow = flow_container.flow
 
@@ -443,7 +449,9 @@ class BSService:
 
         # 6. serve back the update BS bucket
 
-        return ReportOutput(report=[assets, liabilities_equity])
+        end = time()
+
+        return ReportOutput(report=[assets, liabilities_equity], report_duration=round((end-start)*1000))
 
     @staticmethod
     def get_flow_total(flow_container: InputFlowContainer, pricing: Sequence[float]):
@@ -485,7 +493,7 @@ class BSService:
 
         mapping = {
             'assets': {
-                'category': ReportOutputCategoryItem(id='assets', title='Assets', type='group', total_label='Total Assets', total=zero_total),
+                'category': ReportOutputItem(id='assets', title='Assets', type='group', total_label='Total Assets', total=zero_total),
                 'subcategories': {
                     'cash': ReportOutputItem(id='cash', title='Cash', total=zero_total, raw_total=zero_total),
                     'receivable': ReportOutputItem(id='receivable', title='Receivable', total=zero_total, raw_total=zero_total),
@@ -501,11 +509,11 @@ class BSService:
                 }
             },
             'liabilities_equity': {
-                'category': ReportOutputCategoryItem(id='liabilities-equity', type='group',
+                'category': ReportOutputItem(id='liabilities-equity', type='group',
                                                      total_label='Liabilities & Equity Total', total=zero_total),
                 'subcategories': {
                     'liabilities': {
-                        'category': ReportOutputCategoryItem(id='liabilities', title='Liabilities', type='group', total_label='Total Liabilities',
+                        'category': ReportOutputItem(id='liabilities', title='Liabilities', type='group', total_label='Total Liabilities',
                                                              total=zero_total),
                         'subcategories': {
                             'accrued-expense': ReportOutputItem(id='accrued-expense', title='Accrued Expense',
@@ -520,7 +528,7 @@ class BSService:
                         }
                     },
                     'equity': {
-                        'category': ReportOutputCategoryItem(id='equity', title='Equity', type='group', total_label='Total Equity',
+                        'category': ReportOutputItem(id='equity', title='Equity', type='group', total_label='Total Equity',
                                                              total=zero_total),
                         'subcategories': {
                             'funding': ReportOutputItem(id='funding', title='Funding', total=zero_total,
