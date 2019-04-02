@@ -142,7 +142,7 @@ class PLService:
         group_total_operating_profit.total = sum_lists(direct.total, indirect.total)
         group_total_profit_before_taxes.total = sum_lists(group_total_operating_profit.total, non_operating.total)
         group_total_net_income.total = substract_lists(group_total_profit_before_taxes.total, taxes.total)
-        group_total_retained_earnings.total = substract_lists(group_total_net_income.total, dividends.total)
+        group_total_retained_earnings.total = sum_lists(group_total_net_income.total, dividends.total)
 
         # crop or aggregate totals to the requested period
         if period == 'yearly':
@@ -381,7 +381,7 @@ class PLService:
         group_total_operating_profit.total = sum_lists(direct.total, indirect.total)
         group_total_profit_before_taxes.total = sum_lists(group_total_operating_profit.total, non_operating.total)
         group_total_net_income.total = substract_lists(group_total_profit_before_taxes.total, taxes.total)
-        group_total_retained_earnings.total = substract_lists(group_total_net_income.total, dividends.total)
+        group_total_retained_earnings.total = sum_lists(group_total_net_income.total, dividends.total)
 
         end = time()
         # return ReportOutput(report=[target_category] if target_category else [])
