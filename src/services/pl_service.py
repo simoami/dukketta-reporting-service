@@ -51,7 +51,7 @@ class PLService:
         indirect_subcategories = mapping['operating']['subcategories']['indirect']['subcategories']
         non_operating_subcategories = mapping['non-operating']['subcategories']
         taxes_subcategories = mapping['taxes']['subcategories']
-        # dividends_subcategories = mapping['dividends']['subcategories']
+        dividends_subcategories = mapping['dividends']['subcategories']
         group_total_operating_profit = mapping['group-total-operating-profit']
         group_total_profit_before_taxes = mapping['group-total-profit-before-taxes']
         group_total_net_income = mapping['group-total-net-income']
@@ -65,7 +65,7 @@ class PLService:
         indirect.items.extend(indirect_subcategories.values())
         non_operating.items.extend(non_operating_subcategories.values())
         taxes.items.extend(taxes_subcategories.values())
-        # dividends.items.extend(dividends_subcategories.values())
+        dividends.items.extend(dividends_subcategories.values())
 
         # 3. Generate report for each flow and aggregate totals
 
@@ -133,11 +133,20 @@ class PLService:
                     for flow_entity in flow_report_subcategory.items:
                         update_category(report_subcategory, flow_entity, flow_report_subcategory.total)
 
+            # if flow_report_dividends:
+            #     report_subcategory = dividends
+            #     report_subcategory.total = sum_lists(report_subcategory.total, flow_report_dividends.total)
+            #     for flow_entity in flow_report_dividends.items:
+            #         update_category(report_subcategory, flow_entity, flow_report_dividends.total)
+
             if flow_report_dividends:
-                report_subcategory = dividends
-                report_subcategory.total = sum_lists(report_subcategory.total, flow_report_dividends.total)
-                for flow_entity in flow_report_dividends.items:
-                    update_category(report_subcategory, flow_entity, flow_report_dividends.total)
+                dividends.total = sum_lists(dividends.total, flow_report_dividends.total)
+                for flow_report_subcategory in flow_report_dividends.items:
+                    report_subcategory = find_by_id(dividends.items, flow_report_subcategory.id)
+                    report_subcategory.total = sum_lists(report_subcategory.total, flow_report_subcategory.total)
+                    for flow_entity in flow_report_subcategory.items:
+                        update_category(report_subcategory, flow_entity, flow_report_subcategory.total)
+
         # calculate group totals
         group_total_operating_profit.total = sum_lists(direct.total, indirect.total)
         group_total_profit_before_taxes.total = sum_lists(group_total_operating_profit.total, non_operating.total)
@@ -149,7 +158,7 @@ class PLService:
             len = years_to_forecast
             for category in [direct, indirect, non_operating, taxes, dividends]:
                 category.total = fix_length(round_list(aggregate_to_yearly(category.total), 0), len)
-                # if category == dividends:
+                # if category.id == 'dividends':
                 #     for entity in category.items:
                 #         entity.total = fix_length(round_list(aggregate_to_yearly(entity.total), 0), len)
                 #         for assembly in entity.items:
@@ -157,22 +166,15 @@ class PLService:
                 #             for flow in assembly.flows:
                 #                 flow.total = fix_length(round_list(aggregate_to_yearly(flow.total), 0), len)
                 # else:
-                if category.id == 'dividends':
-                    for entity in category.items:
+                for flow_report_subcategory in category.items:
+                    flow_report_subcategory.total = fix_length(round_list(aggregate_to_yearly(flow_report_subcategory.total), 0), len)
+                    for entity in flow_report_subcategory.items:
                         entity.total = fix_length(round_list(aggregate_to_yearly(entity.total), 0), len)
                         for assembly in entity.items:
                             assembly.total = fix_length(round_list(aggregate_to_yearly(assembly.total), 0), len)
                             for flow in assembly.flows:
                                 flow.total = fix_length(round_list(aggregate_to_yearly(flow.total), 0), len)
-                else:
-                    for flow_report_subcategory in category.items:
-                        flow_report_subcategory.total = fix_length(round_list(aggregate_to_yearly(flow_report_subcategory.total), 0), len)
-                        for entity in flow_report_subcategory.items:
-                            entity.total = fix_length(round_list(aggregate_to_yearly(entity.total), 0), len)
-                            for assembly in entity.items:
-                                assembly.total = fix_length(round_list(aggregate_to_yearly(assembly.total), 0), len)
-                                for flow in assembly.flows:
-                                    flow.total = fix_length(round_list(aggregate_to_yearly(flow.total), 0), len)
+
             # aggregate group totals
             for category in [group_total_operating_profit, group_total_profit_before_taxes, group_total_net_income, group_total_retained_earnings]:
                 category.total = fix_length(round_list(aggregate_to_yearly(category.total), 0), len)
@@ -181,22 +183,22 @@ class PLService:
             len = years_to_forecast * 4
             for category in [direct, indirect, non_operating, taxes, dividends]:
                 category.total = fix_length(round_list(aggregate_to_quarterly(category.total), 0), len)
-                if category == dividends:
-                    for entity in category.items:
+                # if category == dividends:
+                #     for entity in category.items:
+                #         entity.total = fix_length(round_list(aggregate_to_quarterly(entity.total), 0), len)
+                #         for assembly in entity.items:
+                #             assembly.total = fix_length(round_list(aggregate_to_quarterly(assembly.total), 0), len)
+                #             for flow in assembly.flows:
+                #                 flow.total = fix_length(round_list(aggregate_to_quarterly(flow.total), 0), len)
+                # else:
+                for flow_report_subcategory in category.items:
+                    flow_report_subcategory.total = fix_length(round_list(aggregate_to_quarterly(flow_report_subcategory.total), 0), len)
+                    for entity in flow_report_subcategory.items:
                         entity.total = fix_length(round_list(aggregate_to_quarterly(entity.total), 0), len)
                         for assembly in entity.items:
                             assembly.total = fix_length(round_list(aggregate_to_quarterly(assembly.total), 0), len)
                             for flow in assembly.flows:
                                 flow.total = fix_length(round_list(aggregate_to_quarterly(flow.total), 0), len)
-                else:
-                    for flow_report_subcategory in category.items:
-                        flow_report_subcategory.total = fix_length(round_list(aggregate_to_quarterly(flow_report_subcategory.total), 0), len)
-                        for entity in flow_report_subcategory.items:
-                            entity.total = fix_length(round_list(aggregate_to_quarterly(entity.total), 0), len)
-                            for assembly in entity.items:
-                                assembly.total = fix_length(round_list(aggregate_to_quarterly(assembly.total), 0), len)
-                                for flow in assembly.flows:
-                                    flow.total = fix_length(round_list(aggregate_to_quarterly(flow.total), 0), len)
             # aggregate group totals
             for category in [group_total_operating_profit, group_total_profit_before_taxes, group_total_net_income, group_total_retained_earnings]:
                 category.total = fix_length(round_list(aggregate_to_quarterly(category.total), 0), len)
@@ -205,22 +207,22 @@ class PLService:
             len = years_to_forecast * 12
             for category in [direct, indirect, non_operating, taxes, dividends]:
                 category.total = fix_length(round_list(category.total, 0), len)
-                if category == dividends:
-                    for entity in category.items:
+                # if category == dividends:
+                #     for entity in category.items:
+                #         entity.total = fix_length(round_list(entity.total, 0), len)
+                #         for assembly in entity.items:
+                #             assembly.total = fix_length(round_list(assembly.total, 0), len)
+                #             for flow in assembly.flows:
+                #                 flow.total = fix_length(round_list(flow.total, 0), len)
+                # else:
+                for flow_report_subcategory in category.items:
+                    flow_report_subcategory.total = fix_length(round_list(flow_report_subcategory.total, 0), len)
+                    for entity in flow_report_subcategory.items:
                         entity.total = fix_length(round_list(entity.total, 0), len)
                         for assembly in entity.items:
                             assembly.total = fix_length(round_list(assembly.total, 0), len)
                             for flow in assembly.flows:
                                 flow.total = fix_length(round_list(flow.total, 0), len)
-                else:
-                    for flow_report_subcategory in category.items:
-                        flow_report_subcategory.total = fix_length(round_list(flow_report_subcategory.total, 0), len)
-                        for entity in flow_report_subcategory.items:
-                            entity.total = fix_length(round_list(entity.total, 0), len)
-                            for assembly in entity.items:
-                                assembly.total = fix_length(round_list(assembly.total, 0), len)
-                                for flow in assembly.flows:
-                                    flow.total = fix_length(round_list(flow.total, 0), len)
             # aggregate group totals
             for category in [group_total_operating_profit, group_total_profit_before_taxes, group_total_net_income, group_total_retained_earnings]:
                 category.total = fix_length(round_list(category.total, 0), len)
@@ -231,22 +233,22 @@ class PLService:
             # end_month = start_month + len
             for category in [direct, indirect, non_operating, taxes, dividends]:
                 category.total = fix_length(round_list(category.total[start_month:], 0), len)
-                if category == dividends:
-                    for entity in category.items:
+                # if category == dividends:
+                #     for entity in category.items:
+                #         entity.total = fix_length(round_list(entity.total[start_month:], 0), len)
+                #         for assembly in entity.items:
+                #             assembly.total = fix_length(round_list(assembly.total[start_month:], 0), len)
+                #             for flow in assembly.flows:
+                #                 flow.total = fix_length(round_list(flow.total[start_month:], 0), len)
+                # else:
+                for flow_report_subcategory in category.items:
+                    flow_report_subcategory.total = fix_length(round_list(flow_report_subcategory.total[start_month:], 0), len)
+                    for entity in flow_report_subcategory.items:
                         entity.total = fix_length(round_list(entity.total[start_month:], 0), len)
                         for assembly in entity.items:
                             assembly.total = fix_length(round_list(assembly.total[start_month:], 0), len)
                             for flow in assembly.flows:
                                 flow.total = fix_length(round_list(flow.total[start_month:], 0), len)
-                else:
-                    for flow_report_subcategory in category.items:
-                        flow_report_subcategory.total = fix_length(round_list(flow_report_subcategory.total[start_month:], 0), len)
-                        for entity in flow_report_subcategory.items:
-                            entity.total = fix_length(round_list(entity.total[start_month:], 0), len)
-                            for assembly in entity.items:
-                                assembly.total = fix_length(round_list(assembly.total[start_month:], 0), len)
-                                for flow in assembly.flows:
-                                    flow.total = fix_length(round_list(flow.total[start_month:], 0), len)
             # aggregate group totals
             for category in [group_total_operating_profit, group_total_profit_before_taxes, group_total_net_income, group_total_retained_earnings]:
                 category.total = fix_length(round_list(category.total[start_month:], 0), len)
@@ -298,7 +300,7 @@ class PLService:
         indirect_subcategories = mapping['operating']['subcategories']['indirect']['subcategories']
         non_operating_subcategories = mapping['non-operating']['subcategories']
         taxes_subcategories = mapping['taxes']['subcategories']
-        # dividends_subcategories = mapping['dividends']['subcategories']
+        dividends_subcategories = mapping['dividends']['subcategories']
         group_total_operating_profit = mapping['group-total-operating-profit']
         group_total_profit_before_taxes = mapping['group-total-profit-before-taxes']
         group_total_net_income = mapping['group-total-net-income']
@@ -312,7 +314,7 @@ class PLService:
         indirect.items.extend(indirect_subcategories.values())
         non_operating.items.extend(non_operating_subcategories.values())
         taxes.items.extend(taxes_subcategories.values())
-        # dividends.items.extend(dividends_subcategories.values())
+        dividends.items.extend(dividends_subcategories.values())
 
 
         # 3. do flow calculations
@@ -376,8 +378,8 @@ class PLService:
 
             if flow.profit_loss == 'dividends':
                 target_category = dividends
-                target_line_item = target_category
-                # target_line_item = dividends_subcategories[flow.profit_loss_subcategory]
+                # target_line_item = target_category
+                target_line_item = dividends_subcategories[flow.profit_loss_subcategory]
 
             update_category(target_category, target_subcategory, target_line_item)
 
@@ -488,7 +490,7 @@ class PLService:
             },
             'group-total-net-income': ReportOutputItem(id='group-total-net-income', type='total', total_label='Total Net Income', total=zero_total),
             'dividends': {
-                'category': ReportOutputItem(id='dividends', title='Dividends', type='group', total_label='Total Dividends', total=zero_total),
+                'category': ReportOutputItem(id='dividends', title='Dividends', type='group', total_label='Total Dividends', total=zero_total, collapsible=False),
                 'subcategories': {
                     'dividends': ReportOutputItem(id='dividends', title='Dividends', total=zero_total, raw_total=zero_total),
                 }
