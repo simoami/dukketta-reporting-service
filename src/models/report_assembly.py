@@ -28,11 +28,11 @@ class ReportAssembly(BaseModel):
 
         self._id = None
         self._title = None
-        self.type = 'assembly'
         self._entity_id = None
         self._flows = []
         self._total = []
 
+        self.type = 'assembly'
         if id is not None:
             self.id = id
         if title is not None:

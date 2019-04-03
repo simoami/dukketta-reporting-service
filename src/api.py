@@ -26,32 +26,32 @@ class Api:
     async def get_flow_cf_report_by_form(self, body: dict, period: str) -> Response:
         flow_container = InputFlowContainer.from_dict(body)
         report = self._flow_service.build_flow_cf_report(flow_container, period)
-        return self.wrap_response(report.to_dict())
+        return self.wrap_response({'report': report.to_dict()})
 
     async def get_project_cf_report_by_form(self, body: dict, period: str) -> Response:
         project_container = InputProjectContainer.from_dict(body)
         report = self._flow_service.build_project_cf_report(project_container, period)
-        return self.wrap_response(report.to_dict())
+        return self.wrap_response({'report': report.to_dict()})
 
     async def get_flow_pl_report_by_form(self, body: dict, period: str) -> Response:
         flow_container = InputFlowContainer.from_dict(body)
         report = self._flow_service.build_flow_pl_report(flow_container, period)
-        return self.wrap_response(report.to_dict())
+        return self.wrap_response({'report': report.to_dict()})
 
     async def get_project_pl_report_by_form(self, body: dict, period: str) -> Response:
         project_container = InputProjectContainer.from_dict(body)
         report = self._flow_service.build_project_pl_report(project_container, period)
-        return self.wrap_response(report.to_dict())
+        return self.wrap_response({'report': report.to_dict()})
 
     async def get_flow_bs_report_by_form(self, body: dict, period: str) -> Response:
         flow_container = InputFlowContainer.from_dict(body)
         report = self._flow_service.build_flow_bs_report(flow_container, period)
-        return self.wrap_response(report.to_dict())
+        return self.wrap_response({'report': report.to_dict()})
 
     async def get_project_bs_report_by_form(self, body: dict, period: str) -> Response:
         project_container = InputProjectContainer.from_dict(body)
         report = self._flow_service.build_project_bs_report(project_container, period)
-        return self.wrap_response(report.to_dict())
+        return self.wrap_response({'report': report.to_dict()})
 
     @staticmethod
     def wrap_response(response: dict):

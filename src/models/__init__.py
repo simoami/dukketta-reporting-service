@@ -13,4 +13,3 @@ from src.models.report_assembly import ReportAssembly
 from src.models.report_entity import ReportEntity
 from src.models.report_output import ReportOutput
 from src.models.report_output_item import ReportOutputItem
-from src.models.report_output_category_item import ReportOutputCategoryItem

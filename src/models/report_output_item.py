@@ -11,7 +11,9 @@ class ReportOutputItem(BaseModel):
         'type': str,
         'total_label': str,
         'total': List[float],
-        'items': List
+        'items': List,
+        'collapsible': bool,
+        'collapsed': bool
     }
 
     attribute_map = {
@@ -20,10 +22,12 @@ class ReportOutputItem(BaseModel):
         'type': 'type',
         'total_label': 'totalLabel',
         'total': 'total',
-        'items': 'items'
+        'items': 'items',
+        'collapsible': 'collapsible',
+        'collapsed': 'collapsed'
     }
 
-    def __init__(self, id=None, title=None, type="item", total_label=None, total=None, raw_total: List[float] = None, items=None):
+    def __init__(self, id=None, title=None, type="item", total_label=None, total=None, raw_total: List[float] = None, items=None, collapsible=None, collapsed=None):
         """ReportOutputItem - a model defined in Swagger"""
 
         self._id = None
@@ -33,7 +37,8 @@ class ReportOutputItem(BaseModel):
         self._total = []
         self._raw_total = []
         self._items = []
-        self.discriminator = None
+        self._collapsible = False
+        self._collapsed = True
 
         self.id = id
         if title is not None:
@@ -48,6 +53,10 @@ class ReportOutputItem(BaseModel):
             self.raw_total = raw_total
         if items is not None:
             self.items = items
+        if collapsible is not None:
+            self.collapsible = collapsible
+        if collapsed is not None:
+            self.collapsed = collapsed
 
     @property
     def id(self):
@@ -110,20 +119,20 @@ class ReportOutputItem(BaseModel):
 
     @property
     def total_label(self):
-        """Gets the total_label of this ReportOutputCategoryItem.  # noqa: E501
+        """Gets the total_label of this ReportOutputItem.  # noqa: E501
 
 
-        :return: The total_label of this ReportOutputCategoryItem.  # noqa: E501
+        :return: The total_label of this ReportOutputItem.  # noqa: E501
         :rtype: str
         """
         return self._total_label
 
     @total_label.setter
     def total_label(self, total_label):
-        """Sets the total_label of this ReportOutputCategoryItem.
+        """Sets the total_label of this ReportOutputItem.
 
 
-        :param total_label: The total_label of this ReportOutputCategoryItem.  # noqa: E501
+        :param total_label: The total_label of this ReportOutputItem.  # noqa: E501
         :type: str
         """
 
@@ -191,3 +200,50 @@ class ReportOutputItem(BaseModel):
         """
 
         self._items = items
+
+    @property
+    def collapsible(self):
+        """Gets the collapsible prop of this ReportOutputItem.
+
+
+        :return: The collapsible prop of this ReportOutputItem.
+        :rtype: bool
+        """
+        return self._collapsible
+
+    @collapsible.setter
+    def collapsible(self, collapsible):
+        """Sets the collapsible prop of this ReportOutputItem.
+
+
+        :param collapsible: The collapsible prop of this ReportOutputItem.
+        :type: bool
+        """
+        if collapsible is None:
+            raise ValueError("Invalid value for `collapsible`, must not be `None`")
+
+        self._collapsible = collapsible
+
+    @property
+    def collapsed(self):
+        """Gets the collapsed prop of this ReportOutputItem.
+
+
+        :return: The collapsed prop of this ReportOutputItem.
+        :rtype: bool
+        """
+        return self._collapsed
+
+    @collapsed.setter
+    def collapsed(self, collapsed):
+        """Sets the collapsed prop of this ReportOutputItem.
+
+
+        :param collapsed: The collapsed prop of this ReportOutputItem.
+        :type: bool
+        """
+        if collapsed is None:
+            raise ValueError("Invalid value for `collapsed`, must not be `None`")
+
+        self._collapsed = collapsed
+

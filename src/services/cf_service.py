@@ -61,9 +61,9 @@ class CFService:
             flow_container = InputFlowContainer(min_years=years_to_forecast, flow=flow)
             # get all monthly periods
             flow_report = self.build_flow_report(flow_container, period='monthly', total_decimals=8, offset=offset)
-            flow_report_operating = find_by_id(flow_report.report, 'operating')
-            flow_report_investing = find_by_id(flow_report.report, 'investing')
-            flow_report_financing = find_by_id(flow_report.report, 'financing')
+            flow_report_operating = find_by_id(flow_report.data, 'operating')
+            flow_report_investing = find_by_id(flow_report.data, 'investing')
+            flow_report_financing = find_by_id(flow_report.data, 'financing')
 
             # add totals
             if flow_report_operating:
@@ -185,7 +185,11 @@ class CFService:
 
         end = time()
 
-        return ReportOutput(report=[operating, investing, financing], report_duration=round((end-start)*1000))
+        return ReportOutput(
+            data=[operating, investing, financing],
+            duration=round((end-start)*1000),
+            name = project_container.project.name
+        )
 
     def build_flow_report(self, flow_container: InputFlowContainer, period: str, total_decimals: int = 0, offset: int = 0) -> ReportOutput:
 
@@ -262,8 +266,8 @@ class CFService:
 
         end = time()
 
-        # return ReportOutput(report=[target_category] if target_category else [])
-        return ReportOutput(report=[operating, investing, financing], report_duration=round((end-start)*1000))
+        # return ReportOutput(data=[target_category] if target_category else [])
+        return ReportOutput(data=[operating, investing, financing], duration=round((end-start)*1000))
 
     @staticmethod
     def get_flow_total(flow_container: InputFlowContainer, pricing: Sequence[float]):

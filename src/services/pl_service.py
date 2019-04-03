@@ -46,7 +46,7 @@ class PLService:
         taxes = mapping['taxes']['category']
         dividends = mapping['dividends']['category']
 
-        operating_subcategories = mapping['operating']['subcategories']
+        # operating_subcategories = mapping['operating']['subcategories']
         direct_subcategories = mapping['operating']['subcategories']['direct']['subcategories']
         indirect_subcategories = mapping['operating']['subcategories']['indirect']['subcategories']
         non_operating_subcategories = mapping['non-operating']['subcategories']
@@ -77,12 +77,12 @@ class PLService:
             flow_container = InputFlowContainer(min_years=years_to_forecast, flow=flow)
             # get all monthly periods
             flow_report = self.build_flow_report(flow_container, period='monthly', total_decimals=8, offset=offset)
-            flow_report_operating = find_by_id(flow_report.report, 'operating')
+            flow_report_operating = find_by_id(flow_report.data, 'operating')
             flow_report_direct = find_by_id(flow_report_operating.items, 'direct') if flow_report_operating else None
             flow_report_indirect = find_by_id(flow_report_operating.items, 'indirect') if flow_report_operating else None
-            flow_report_non_operating = find_by_id(flow_report.report, 'non-operating')
-            flow_report_taxes = find_by_id(flow_report.report, 'taxes')
-            flow_report_dividends = find_by_id(flow_report.report, 'dividends')
+            flow_report_non_operating = find_by_id(flow_report.data, 'non-operating')
+            flow_report_taxes = find_by_id(flow_report.data, 'taxes')
+            flow_report_dividends = find_by_id(flow_report.data, 'dividends')
 
             # add totals
 
@@ -254,16 +254,20 @@ class PLService:
         end = time()
 
         # 6. serve back the update BS bucket
-        return ReportOutput(report=[
-            operating,
-            group_total_operating_profit,
-            non_operating,
-            group_total_profit_before_taxes,
-            taxes,
-            group_total_net_income,
-            dividends,
-            group_total_retained_earnings
-        ], report_duration=round((end-start)*1000))
+        return ReportOutput(
+            data=[
+                operating,
+                group_total_operating_profit,
+                non_operating,
+                group_total_profit_before_taxes,
+                taxes,
+                group_total_net_income,
+                dividends,
+                group_total_retained_earnings
+            ],
+            duration=round((end-start)*1000),
+            name=project_container.project.name
+        )
 
     def build_flow_report(self, flow_container: InputFlowContainer, period: str, total_decimals: int = 0, offset: int = 0) -> ReportOutput:
 
@@ -272,7 +276,7 @@ class PLService:
         flow = flow_container.flow
 
         if flow.profit_loss == 'none':
-            return ReportOutput(report=[])
+            return ReportOutput(data=[])
 
         years_to_forecast = max(flow_container.min_years, get_forecast_length(flow) + ceil(offset / 12))
 
@@ -384,17 +388,20 @@ class PLService:
         group_total_retained_earnings.total = sum_lists(group_total_net_income.total, dividends.total)
 
         end = time()
-        # return ReportOutput(report=[target_category] if target_category else [])
-        return ReportOutput(report=[
-            operating,
-            group_total_operating_profit,
-            non_operating,
-            group_total_profit_before_taxes,
-            taxes,
-            group_total_net_income,
-            dividends,
-            group_total_retained_earnings
-        ], report_duration=round((end-start)*1000))
+        # return ReportOutput(data=[target_category] if target_category else [])
+        return ReportOutput(
+            data=[
+                operating,
+                group_total_operating_profit,
+                non_operating,
+                group_total_profit_before_taxes,
+                taxes,
+                group_total_net_income,
+                dividends,
+                group_total_retained_earnings
+            ],
+            duration=round((end-start)*1000)
+        )
 
     @staticmethod
     def get_flow_total(flow_container: InputFlowContainer, pricing: Sequence[float]):

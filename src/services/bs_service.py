@@ -66,8 +66,8 @@ class BSService:
             flow_container = InputFlowContainer(min_years=years_to_forecast, flow=flow)
             # get all monthly periods
             flow_report = self.build_flow_report(flow_container, period='monthly', total_decimals=8, offset=offset)
-            flow_report_assets = find_by_id(flow_report.report, 'assets')
-            flow_report_liabilities_equity = find_by_id(flow_report.report, 'liabilities-equity')
+            flow_report_assets = find_by_id(flow_report.data, 'assets')
+            flow_report_liabilities_equity = find_by_id(flow_report.data, 'liabilities-equity')
             flow_report_liabilities = find_by_id(flow_report_liabilities_equity.items, 'liabilities')
             flow_report_equity = find_by_id(flow_report_liabilities_equity.items, 'equity')
 
@@ -206,7 +206,11 @@ class BSService:
 
         end = time()
 
-        return ReportOutput(report=[assets, liabilities_equity], report_duration=round((end-start)*1000))
+        return ReportOutput(
+            data=[assets, liabilities_equity],
+            duration=round((end-start)*1000),
+            name=project_container.project.name
+        )
 
     def build_flow_report(self, flow_container: InputFlowContainer, period: str, total_decimals: int = 0, offset: int = 0) -> ReportOutput:
 
@@ -451,7 +455,7 @@ class BSService:
 
         end = time()
 
-        return ReportOutput(report=[assets, liabilities_equity], report_duration=round((end-start)*1000))
+        return ReportOutput(data=[assets, liabilities_equity], duration=round((end-start)*1000))
 
     @staticmethod
     def get_flow_total(flow_container: InputFlowContainer, pricing: Sequence[float]):

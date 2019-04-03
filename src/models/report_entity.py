@@ -28,11 +28,11 @@ class ReportEntity(BaseModel):
 
         self._id = None
         self._title = None
-        self.type = 'entity'
         self._project_id = None
         self._items = []
         self._total = []
 
+        self.type = 'entity'
         if id is not None:
             self.id = id
         if title is not None:
