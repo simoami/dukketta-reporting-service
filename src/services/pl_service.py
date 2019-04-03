@@ -102,6 +102,7 @@ class PLService:
                         report_assembly.flows.extend(flow_assembly.flows)
 
             if flow_report_direct:
+                operating.total = sum_lists(operating.total, flow_report_direct.total)
                 direct.total = sum_lists(direct.total, flow_report_direct.total)
                 for flow_report_subcategory in flow_report_direct.items:
                     report_subcategory = find_by_id(direct.items, flow_report_subcategory.id)
@@ -110,6 +111,7 @@ class PLService:
                         update_category(report_subcategory, flow_entity, flow_report_subcategory.total)
 
             if flow_report_indirect:
+                operating.total = sum_lists(operating.total, flow_report_indirect.total)
                 indirect.total = sum_lists(indirect.total, flow_report_indirect.total)
                 for flow_report_subcategory in flow_report_indirect.items:
                     report_subcategory = find_by_id(indirect.items, flow_report_subcategory.id)
@@ -156,6 +158,7 @@ class PLService:
         # crop or aggregate totals to the requested period
         if period == 'yearly':
             len = years_to_forecast
+            operating.total = fix_length(round_list(aggregate_to_yearly(operating.total), 0), len)
             for category in [direct, indirect, non_operating, taxes, dividends]:
                 category.total = fix_length(round_list(aggregate_to_yearly(category.total), 0), len)
                 # if category.id == 'dividends':
@@ -181,6 +184,7 @@ class PLService:
 
         elif period == 'quarterly':
             len = years_to_forecast * 4
+            operating.total = fix_length(round_list(aggregate_to_quarterly(operating.total), 0), len)
             for category in [direct, indirect, non_operating, taxes, dividends]:
                 category.total = fix_length(round_list(aggregate_to_quarterly(category.total), 0), len)
                 # if category == dividends:
@@ -205,6 +209,7 @@ class PLService:
 
         elif period == 'monthly':
             len = years_to_forecast * 12
+            operating.total = fix_length(round_list(operating.total, 0), len)
             for category in [direct, indirect, non_operating, taxes, dividends]:
                 category.total = fix_length(round_list(category.total, 0), len)
                 # if category == dividends:
@@ -231,6 +236,7 @@ class PLService:
             len = 12
             start_month = (int(period)-1) * len
             # end_month = start_month + len
+            operating.total = fix_length(round_list(operating.total[start_month:], 0), len)
             for category in [direct, indirect, non_operating, taxes, dividends]:
                 category.total = fix_length(round_list(category.total[start_month:], 0), len)
                 # if category == dividends:
