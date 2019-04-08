@@ -2,9 +2,10 @@ from itertools import accumulate
 from typing import Sequence, Iterable, List, Union
 from math import ceil
 from src.utils.common import element, find_by_id
-from src.models import Flow, ReportEntity, ReportAssembly
+from src.models import Flow, ReportEntity, ReportAssembly, InputFlowContainer
 
 Number = Union[float, int]
+
 
 def aggregate_to_yearly(monthly: Sequence[float]) -> List[float]:
     """
@@ -202,3 +203,33 @@ def find_create_assembly_tree(category, flow: Flow, total: list):
         assembly.total = sum_lists(assembly.total, total)
 
     return assembly
+
+
+def get_flow_total(flow_container: InputFlowContainer, pricing: Sequence[float]):
+
+        flow = flow_container.flow
+        years_to_forecast = max(flow_container.min_years, get_forecast_length(flow))
+        trimmed_forecast_price = flow.forecast.price[:useful_len(flow.forecast.price)]
+        # add [0] after trimming list of non-zeros for residual of last year
+        trimmed_forecast_quantity = flow.forecast.quantity[:useful_len(flow.forecast.quantity)]
+        # loop through  useful growth array
+        prior_pricing_with_growth = [0] * years_to_forecast * 12
+        total = [*prior_pricing_with_growth]
+
+        for year in range(years_to_forecast):
+
+            # apply growth
+            pricing_with_growth = apply_growth(prior_pricing_with_growth, pricing,
+                                               trimmed_forecast_price, year)
+            prior_pricing_with_growth = pricing_with_growth
+            qty = element(trimmed_forecast_quantity, year)
+
+            for month in range(12):
+
+                # apply seasonality
+                allocation = get_allocation(flow.seasonality, year * 12 + month)
+                offset = year * 12 + month
+                total_length = len(total)
+                total = total[:offset] + [(total[ind + offset] if (ind + offset) < total_length else 0) + x * qty * allocation / 100 for ind, x in enumerate(pricing_with_growth)]
+
+        return total

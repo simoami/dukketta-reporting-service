@@ -1,7 +1,7 @@
 from time import time
-from typing import Sequence
 from math import ceil
-from src.utils.common import element, find_by_id
+from src.utils.common import find_by_id
+from src.utils.flow_utils import get_flow_total
 from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, \
     ReportOutputItem, ReportFlow
 
@@ -10,11 +10,6 @@ from src.utils.flow_utils import \
     fix_length, \
     aggregate_to_yearly, \
     aggregate_to_quarterly, \
-    add_to_total_with_offset, \
-    apply_growth, \
-    apply_qty, \
-    get_allocation, \
-    apply_seasonality, \
     round_list, \
     get_forecast_length, \
     prune_pricing, \
@@ -329,7 +324,7 @@ class PLService:
         total_retained_earnings = zero_total
         if flow.balance_sheet_subcategory == 'retained-earnings':
             unit_recognition = prune_pricing(flow_container.flow, flow.pricing.recognition)
-            total_retained_earnings = apply_offset(self.get_flow_total(flow_container, unit_recognition), offset)
+            total_retained_earnings = apply_offset(get_flow_total(flow_container, unit_recognition), offset)
 
         # handle total scaling to requested period
         if period == 'yearly':
@@ -410,39 +405,6 @@ class PLService:
             ],
             duration=round((end-start)*1000)
         )
-
-    @staticmethod
-    def get_flow_total(flow_container: InputFlowContainer, pricing: Sequence[float]):
-
-        flow = flow_container.flow
-        years_to_forecast = max(flow_container.min_years, get_forecast_length(flow))
-        trimmed_forecast_price = flow.forecast.price[:useful_len(flow.forecast.price)]
-        # add [0] after trimming list of non-zeros for residual of last year
-        trimmed_forecast_quantity = flow.forecast.quantity[:useful_len(flow.forecast.quantity)]
-        # loop through  useful growth array
-        prior_pricing_with_growth = [0] * years_to_forecast * 12
-        total = [*prior_pricing_with_growth]
-
-        for year in range(years_to_forecast):
-
-            # apply growth
-            pricing_with_growth = apply_growth(prior_pricing_with_growth, pricing,
-                                               trimmed_forecast_price, year)
-            prior_pricing_with_growth = pricing_with_growth
-            qty = element(trimmed_forecast_quantity, year)
-
-            for month in range(12):
-
-                # apply seasonality
-                allocation = get_allocation(flow.seasonality, year * 12 + month)
-                pricing_with_allocation = apply_seasonality(pricing_with_growth, allocation)
-
-                # apply quantity
-                pricing_with_growth_qty = apply_qty(pricing_with_allocation, qty)
-
-                # add to total array
-                total = add_to_total_with_offset(total, pricing_with_growth_qty, year * 12 + month)
-        return total
 
     @staticmethod
     def build_report_mapping(period: str, years_to_forecast: int):

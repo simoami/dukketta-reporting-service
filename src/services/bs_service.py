@@ -1,7 +1,7 @@
 from time import time
 from math import ceil
-from typing import Sequence
-from src.utils.common import element, find_by_id
+from src.utils.common import find_by_id
+from src.utils.flow_utils import get_flow_total
 from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, ReportOutputItem, ReportFlow
 
 from src.utils.flow_utils import \
@@ -10,12 +10,7 @@ from src.utils.flow_utils import \
     negate_list, \
     sum_lists, \
     sum_many_lists, \
-    add_to_total_with_offset, \
     cumulative_sum,\
-    apply_growth, \
-    apply_qty, \
-    get_allocation, \
-    apply_seasonality, \
     round_list, \
     get_forecast_length, \
     prune_pricing, \
@@ -266,38 +261,38 @@ class BSService:
             unit_accrued_expense.append(unearned - payable)
 
         # cash
-        total_cash = apply_offset(self.get_flow_total(flow_container, unit_cash), offset)
+        total_cash = apply_offset(get_flow_total(flow_container, unit_cash), offset)
         total_cash_cumul = cumulative_sum(total_cash)
 
         # recognition
-        total_recognition = apply_offset(self.get_flow_total(flow_container, unit_recognition), offset)
+        total_recognition = apply_offset(get_flow_total(flow_container, unit_recognition), offset)
 
         # retained earnings
         total_retained_earnings = cumulative_sum(total_recognition)
 
         # receivable
         unit_receivable = unit_receivable[:useful_len(unit_receivable)]
-        total_receivable = apply_offset(self.get_flow_total(flow_container, unit_receivable), offset)
+        total_receivable = apply_offset(get_flow_total(flow_container, unit_receivable), offset)
 
         # unearned
         unit_unearned = unit_unearned[:useful_len(unit_unearned)]
-        total_unearned = apply_offset(self.get_flow_total(flow_container, unit_unearned), offset)
+        total_unearned = apply_offset(get_flow_total(flow_container, unit_unearned), offset)
 
         # payable
         unit_payable = unit_payable[:useful_len(unit_payable)]
-        total_payable = apply_offset(self.get_flow_total(flow_container, unit_payable), offset)
+        total_payable = apply_offset(get_flow_total(flow_container, unit_payable), offset)
 
         # prepaid
         unit_prepaid = unit_prepaid[:useful_len(unit_prepaid)]
-        total_prepaid = apply_offset(self.get_flow_total(flow_container, unit_prepaid), offset)
+        total_prepaid = apply_offset(get_flow_total(flow_container, unit_prepaid), offset)
 
         # accrued income
         unit_accrued_income = unit_accrued_income[:useful_len(unit_accrued_income)]
-        total_accrued_income = apply_offset(self.get_flow_total(flow_container, unit_accrued_income), offset)
+        total_accrued_income = apply_offset(get_flow_total(flow_container, unit_accrued_income), offset)
 
         # accrued expense
         unit_accrued_expense = unit_accrued_expense[:useful_len(unit_accrued_expense)]
-        total_accrued_expense = apply_offset(self.get_flow_total(flow_container, unit_accrued_expense), offset)
+        total_accrued_expense = apply_offset(get_flow_total(flow_container, unit_accrued_expense), offset)
 
         # depreciation
         # depreciation_start_month = len(unit_recognition)
@@ -305,7 +300,7 @@ class BSService:
         # asset_useful_life_in_months = flow.asset_useful_life * 12
         # depreciation_per_month = (sum(unit_recognition) - salvage_value) / asset_useful_life_in_months if asset_useful_life_in_months > 0 else 0
         # unit_total_depreciation = pad([depreciation_per_month] * asset_useful_life_in_months, depreciation_start_month)
-        # total_depreciation = apply_offset(self.get_flow_total(flow_container, unit_total_depreciation), offset)
+        # total_depreciation = apply_offset(get_flow_total(flow_container, unit_total_depreciation), offset)
         # total_depreciation_cumul = cumulative_sum(total_depreciation)
 
         # handle total scaling to requested period
@@ -459,39 +454,6 @@ class BSService:
         end = time()
 
         return ReportOutput(data=[assets, liabilities_equity], duration=round((end-start)*1000))
-
-    @staticmethod
-    def get_flow_total(flow_container: InputFlowContainer, pricing: Sequence[float]):
-
-        flow = flow_container.flow
-        years_to_forecast = max(flow_container.min_years, get_forecast_length(flow))
-        trimmed_forecast_price = flow.forecast.price[:useful_len(flow.forecast.price)]
-        # add [0] after trimming list of non-zeros for residual of last year
-        trimmed_forecast_quantity = flow.forecast.quantity[:useful_len(flow.forecast.quantity)]
-        # loop through  useful growth array
-        prior_pricing_with_growth = [0] * years_to_forecast * 12
-        total = [*prior_pricing_with_growth]
-
-        for year in range(years_to_forecast):
-
-            # apply growth
-            pricing_with_growth = apply_growth(prior_pricing_with_growth, pricing,
-                                               trimmed_forecast_price, year)
-            prior_pricing_with_growth = pricing_with_growth
-            qty = element(trimmed_forecast_quantity, year)
-
-            for month in range(12):
-
-                # apply seasonality
-                allocation = get_allocation(flow.seasonality, year * 12 + month)
-                pricing_with_allocation = apply_seasonality(pricing_with_growth, allocation)
-
-                # apply quantity
-                pricing_with_growth_qty = apply_qty(pricing_with_allocation, qty)
-
-                # add to total array
-                total = add_to_total_with_offset(total, pricing_with_growth_qty, year * 12 + month)
-        return total
 
     @staticmethod
     def build_report_mapping(period: str, years_to_forecast: int):
