@@ -1,11 +1,10 @@
 from itertools import accumulate
 from typing import Sequence, Iterable, List, Union
 from math import ceil
-from src.utils.common import element, diff_month, parse_ymd, find_by_id
+from src.utils.common import element, find_by_id
 from src.models import Flow, ReportEntity, ReportAssembly
 
 Number = Union[float, int]
-
 
 def aggregate_to_yearly(monthly: Sequence[float]) -> List[float]:
     """

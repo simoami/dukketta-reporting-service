@@ -36,10 +36,10 @@ spec:
           timeoutSeconds: 10
         resources:
           requests:
-            cpu: 150m
+            cpu: 100m
             memory: 250Mi
           limits:
-            cpu: 200m
+            cpu: 150m
             memory: 300Mi
 ---
 kind: Service

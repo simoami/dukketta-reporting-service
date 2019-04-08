@@ -1,7 +1,7 @@
 from time import time
 from math import ceil
 from typing import Sequence
-from src.utils.common import element, diff_month, parse_ymd, find_by_id
+from src.utils.common import element, find_by_id
 from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, ReportOutputItem, ReportFlow
 
 from src.utils.flow_utils import \
@@ -10,7 +10,6 @@ from src.utils.flow_utils import \
     negate_list, \
     sum_lists, \
     sum_many_lists, \
-    substract_lists, \
     add_to_total_with_offset, \
     cumulative_sum,\
     apply_growth, \
@@ -242,10 +241,29 @@ class BSService:
         unit_recognition_cumul = cumulative_sum(fix_length(unit_recognition, years_to_forecast * 12))
         unit_invoice_cumul = cumulative_sum(fix_length(unit_invoice, years_to_forecast * 12))
 
-        recog_cash_delta = substract_lists(unit_recognition_cumul, unit_cash_cumul)
-        recog_cash_delta = recog_cash_delta[:useful_len(recog_cash_delta)]
-        invoice_cash_delta = substract_lists(unit_invoice_cumul, unit_cash_cumul)
-        invoice_cash_delta = invoice_cash_delta[:useful_len(invoice_cash_delta)]
+        unit_receivable = []
+        unit_unearned = []
+        unit_payable = []
+        unit_prepaid = []
+        unit_accrued_income = []
+        unit_accrued_expense = []
+
+        for i in range(years_to_forecast * 12):
+            cash = unit_cash_cumul[i]
+            recog = unit_recognition_cumul[i]
+            invoice = unit_invoice_cumul[i]
+            invoice_cash_delta = invoice - cash
+            recog_cash_delta = recog - cash
+            receivable = invoice_cash_delta if recog >= invoice >= cash else 0
+            payable = invoice_cash_delta if recog <= invoice < cash else 0
+            unearned = recog_cash_delta if recog < cash else 0
+
+            unit_receivable.append(receivable)
+            unit_unearned.append(unearned)
+            unit_payable.append(payable)
+            unit_prepaid.append(-recog_cash_delta if recog > cash else 0)
+            unit_accrued_income.append((recog_cash_delta if recog > cash else 0) - receivable)
+            unit_accrued_expense.append(unearned - payable)
 
         # cash
         total_cash = apply_offset(self.get_flow_total(flow_container, unit_cash), offset)
@@ -258,42 +276,27 @@ class BSService:
         total_retained_earnings = cumulative_sum(total_recognition)
 
         # receivable
-        max_len = max(len(invoice_cash_delta), len(unit_recognition_cumul), len(unit_invoice_cumul))
-        zip_receivable_payable = list(zip(
-            fix_length(invoice_cash_delta, max_len),
-            fix_length(unit_recognition_cumul, max_len),
-            fix_length(unit_invoice_cumul, max_len)
-        ))
-
-        # unit_receivable = [receivable if receivable > 0 else 0 for receivable in recog_cash_delta]
-        unit_receivable = [receivable if receivable >= 0 and invoice <= recog else 0
-                           for receivable, recog, invoice in zip_receivable_payable]
         unit_receivable = unit_receivable[:useful_len(unit_receivable)]
         total_receivable = apply_offset(self.get_flow_total(flow_container, unit_receivable), offset)
 
         # unearned
-        unit_unearned = [unearned if unearned < 0 else 0 for unearned in recog_cash_delta]
         unit_unearned = unit_unearned[:useful_len(unit_unearned)]
         total_unearned = apply_offset(self.get_flow_total(flow_container, unit_unearned), offset)
 
         # payable
-        unit_payable = [payable if payable < 0 and invoice >= recog else 0
-                        for payable, recog, invoice in zip_receivable_payable]
         unit_payable = unit_payable[:useful_len(unit_payable)]
         total_payable = apply_offset(self.get_flow_total(flow_container, unit_payable), offset)
 
         # prepaid
-        unit_prepaid = [-prepaid if prepaid > 0 else 0 for prepaid in recog_cash_delta]
+        unit_prepaid = unit_prepaid[:useful_len(unit_prepaid)]
         total_prepaid = apply_offset(self.get_flow_total(flow_container, unit_prepaid), offset)
 
         # accrued income
-        unit_accrued_income = [delta if delta > 0 else 0 for delta in recog_cash_delta]
-        unit_accrued_income = substract_lists(unit_accrued_income, unit_receivable)
+        unit_accrued_income = unit_accrued_income[:useful_len(unit_accrued_income)]
         total_accrued_income = apply_offset(self.get_flow_total(flow_container, unit_accrued_income), offset)
 
-        # accrued income
-        unit_accrued_expense = [delta if delta < 0 else 0 for delta in recog_cash_delta]
-        unit_accrued_expense = substract_lists(unit_accrued_expense, unit_payable)
+        # accrued expense
+        unit_accrued_expense = unit_accrued_expense[:useful_len(unit_accrued_expense)]
         total_accrued_expense = apply_offset(self.get_flow_total(flow_container, unit_accrued_expense), offset)
 
         # depreciation
