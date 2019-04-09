@@ -1,4 +1,5 @@
 from aiohttp import web
+from aiohttp.web_middlewares import middleware
 from typing import Callable
 from aiohttp.web import json_response
 from json import JSONDecodeError, loads
@@ -21,48 +22,52 @@ async def request_id_middleware(app, handler):
     return middleware_handler
 
 
-@web.middleware
+@middleware
 async def log_middleware(request, handler):
 
     start = timer()
     body_max_len = 128
 
-    try:
-        body = await request.json() if request.has_body else None
-    except JSONDecodeError as e:
-        log.error(e)
-        return json_response(data='Malformed JSON in request body.', status=HTTPStatus.BAD_REQUEST)
+    # try:
+    # body = await request.json() if request.has_body else None
 
-    body = (body[:body_max_len] + '...') if isinstance(body, str) and len(body) > body_max_len else body
+    # except JSONDecodeError as e:
+    #     log.error(e)
+    #     return json_response(data='Malformed JSON in request body.', status=HTTPStatus.BAD_REQUEST)
+
+    # body = (body[:body_max_len] + '...') if isinstance(body, str) and len(body) > body_max_len else body
 
     log.info({'type': 'TxnStart',
-              'body': body,
-              'cookies': dict(request.cookies),
-              'content-type': request.content_type,
-              'content-length': request.content_length,
-              'headers': dict(request.headers),
-              'method': request.method,
-              'query': dict(request.query),
-              'url': str(request.url)})
+              # 'body': await request.text(),
+              'cookies': dict(getattr(request, 'cookies', {})),
+              'content-type': getattr(request, 'content_type'),
+              'content-length': getattr(request, 'content_length'),
+              'headers': dict(getattr(request, 'headers', {})),
+              'method': getattr(request, 'method'),
+              'query': dict(getattr(request, 'query', {})),
+              'url': str(request.url)
+              })
 
     response = await handler(request)
-    body = response.text
+
+    body = getattr(response, 'text', None)
     body = (body[:body_max_len] + '...') if isinstance(body, str) and len(body) > body_max_len else body
     end = timer()
 
     log.info({'type': 'TxnEnd',
               'duration': round((end - start) * 1000),
               'body': body,
-              'cookies': dict(response.cookies),
+              'cookies': dict(getattr(response, 'cookies', {})),
               'content_type': response.content_type,
               'content_length': response.content_length,
-              'headers': dict(response.headers),
-              'status_code': response.status})
+              'headers': dict(getattr(response, 'headers', {})),
+              'status_code': response.status
+              })
 
     return response
 
 
-@web.middleware
+@middleware
 async def error_middleware(request: web.Request, handler: Callable) -> web.Response:
     try:
         response = await handler(request)
@@ -85,4 +90,4 @@ def handle_connexion_error(error, status):
 
 
 def setup_middlewares(app):
-    app.middlewares.extend([request_id_middleware, log_middleware, error_middleware])
+    app.middlewares.extend([request_id_middleware, error_middleware, log_middleware])
