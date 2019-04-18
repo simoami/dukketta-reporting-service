@@ -15,10 +15,24 @@ from src.utils.flow_utils import \
     zero_list, \
     find_create_assembly_tree, \
     sum_lists, \
+    sum_many_lists, \
     apply_offset
 
 
 class CFService:
+
+    @staticmethod
+    def cf_balances(change):
+
+        def cycle(alist):
+            ending = 0
+            for i, a in enumerate(alist):
+                starting = ending
+                ending = a + starting
+                yield starting, ending
+
+        return map(list, zip(*[(t[0], t[1]) for t in cycle(change)]))
+
 
     def build_project_report(self, project_container: InputProjectContainer, period: str) -> ReportOutput:
 
@@ -39,6 +53,9 @@ class CFService:
         operating_subcategories = mapping['operating']['subcategories']
         investing_subcategories = mapping['investing']['subcategories']
         financing_subcategories = mapping['financing']['subcategories']
+        group_starting_cash_flow = mapping['group-starting-cash-flow']
+        group_change_in_cash_flow = mapping['group-change-in-cash-flow']
+        group_ending_cash_flow = mapping['group-ending-cash-flow']
 
         # 2. build report
 
@@ -134,6 +151,9 @@ class CFService:
                             assembly.total = fix_length(round_list(aggregate_to_yearly(assembly.total), 0), len)
                             for flow in assembly.flows:
                                 flow.total = fix_length(round_list(aggregate_to_yearly(flow.total), 0), len)
+            # aggregate group totals
+            for category in [group_starting_cash_flow, group_change_in_cash_flow, group_ending_cash_flow]:
+                category.total = fix_length(round_list(aggregate_to_yearly(category.total), 0), len)
 
         elif period == 'quarterly':
             len = years_to_forecast * 4
@@ -148,6 +168,10 @@ class CFService:
                             for flow in assembly.flows:
                                 flow.total = fix_length(round_list(aggregate_to_quarterly(flow.total), 0), len)
 
+            # aggregate group totals
+            for category in [group_starting_cash_flow, group_change_in_cash_flow, group_ending_cash_flow]:
+                category.total = fix_length(round_list(aggregate_to_quarterly(category.total), 0), len)
+
         elif period == 'monthly':
             len = years_to_forecast * 12
             for category in [operating, investing, financing]:
@@ -160,6 +184,10 @@ class CFService:
                             assembly.total = fix_length(round_list(assembly.total, 0), len)
                             for flow in assembly.flows:
                                 flow.total = fix_length(round_list(flow.total, 0), len)
+
+            # aggregate group totals
+            for category in [group_starting_cash_flow, group_change_in_cash_flow, group_ending_cash_flow]:
+                category.total = fix_length(round_list(category.total, 0), len)
 
         else:
             len = 12
@@ -176,14 +204,25 @@ class CFService:
                             for flow in assembly.flows:
                                 flow.total = fix_length(round_list(flow.total[start_month:], 0), len)
 
+            # aggregate group totals
+            for category in [group_starting_cash_flow, group_change_in_cash_flow, group_ending_cash_flow]:
+                category.total = fix_length(round_list(category.total[start_month:], 0), len)
+
+        # calculate group totals
+        group_change_in_cash_flow.total = sum_many_lists(operating.total, investing.total, financing.total)
+        group_starting_cash_flow.total, group_ending_cash_flow.total = CFService.cf_balances(group_change_in_cash_flow.total)
+
         # 6. serve back the update BS bucket
 
         end = time()
 
         return ReportOutput(
-            data=[operating, investing, financing],
+            data=[
+                operating, investing, financing,
+                group_starting_cash_flow, group_change_in_cash_flow, group_ending_cash_flow
+            ],
             duration=round((end-start)*1000),
-            name = project_container.project.name
+            name=project_container.project.name
         )
 
     def build_flow_report(self, flow_container: InputFlowContainer, period: str, total_decimals: int = 0, offset: int = 0) -> ReportOutput:
@@ -205,6 +244,9 @@ class CFService:
         operating_subcategories = mapping['operating']['subcategories']
         investing_subcategories = mapping['investing']['subcategories']
         financing_subcategories = mapping['financing']['subcategories']
+        group_starting_cash_flow = mapping['group-starting-cash-flow']
+        group_change_in_cash_flow = mapping['group-change-in-cash-flow']
+        group_ending_cash_flow = mapping['group-ending-cash-flow']
 
         # 2. build report
 
@@ -259,10 +301,17 @@ class CFService:
                 category = find_create_assembly_tree(target_subcategory, flow, total)
                 category.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
 
+        # calculate group totals
+        group_change_in_cash_flow.total = sum_many_lists(operating.total, investing.total, financing.total)
+        group_starting_cash_flow.total, group_ending_cash_flow.total = CFService.cf_balances(group_change_in_cash_flow.total)
+
         end = time()
 
         # return ReportOutput(data=[target_category] if target_category else [])
-        return ReportOutput(data=[operating, investing, financing], duration=round((end-start)*1000))
+        return ReportOutput(data=[
+            operating, investing, financing,
+            group_starting_cash_flow, group_change_in_cash_flow, group_ending_cash_flow
+        ], duration=round((end-start)*1000))
 
     @staticmethod
     def build_report_mapping(period: str, years_to_forecast: int):
@@ -317,6 +366,14 @@ class CFService:
                     'debt': ReportOutputItem(id='debt', title='Debt', total=zero_total, raw_total=zero_total),
                     'taxes-financing': ReportOutputItem(id='taxes-financing', title='Financing Taxes', total=zero_total, raw_total=zero_total),
                 }
-            }
+            },
+
+            'group-starting-cash-flow': ReportOutputItem(id='group-starting-cash-flow', type='total',
+                                                       total_label='Starting Cash Balance', total=zero_total),
+            'group-change-in-cash-flow': ReportOutputItem(id='group-change-in-cash-flow', type='total',
+                                                       total_label='Change in Cash Flow', total=zero_total),
+            'group-ending-cash-flow': ReportOutputItem(id='group-ending-cash-flow', type='total',
+                                                       total_label='Ending Cash Balance', total=zero_total),
+
         }
         return mapping
