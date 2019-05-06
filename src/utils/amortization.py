@@ -102,6 +102,7 @@ def generate_payment_schedule(
         compound_frequency,
         extra_payment=D('0'),
         interest_only_periods: int = 0,
+        final_amount=0,
         when='end'
     ):
     # loanTermInMonths = loan_term * MONTHS_IN_YEAR

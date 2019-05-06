@@ -284,7 +284,7 @@ class PLService:
         if cached:
             return ReportOutput(data=cached, duration=round((time() - start) * 1000))
 
-        if flow.profit_loss == 'none':
+        if flow.profit_loss == 'none' and flow.type != 'loan':
             return ReportOutput(data=[])
 
         min_years = flow_container.min_years
@@ -399,7 +399,7 @@ class PLService:
                 rate=loan_data.interest_rate,
                 payments_per_year=loan_data.payment_periods,
                 compound_frequency=loan_data.compound_frequency,
-                extra_payments=loan_data.extra_payments,
+                extra_payment=loan_data.extra_payment,
                 final_amount=loan_data.final_amount,
                 interest_only_periods=loan_data.interest_only_periods
             )
