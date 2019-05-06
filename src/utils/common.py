@@ -1,6 +1,9 @@
 from distutils.util import strtobool
 from datetime import datetime
+from hashlib import md5
+import decimal
 
+MONTHS_IN_YEAR = 12
 
 def parse_ymd(date: str):
     if len(date) == 7:
@@ -31,3 +34,25 @@ def diff_month(d1: datetime, d2: datetime):
 
 def find_by_id(lst: list, id, defaultvalue=None):
     return next((x for x in lst if x.id == id), defaultvalue)
+
+
+def checksum(data: str):
+    return md5(data).hexdigest()
+
+
+def decimal_round(f, round=decimal.ROUND_HALF_UP, precision=2):
+    """
+    This function rounds the passed float to 2 decimal places.
+    """
+    quantize = decimal.Decimal(str(1/(10**precision) if precision > 0 else 0))
+    if not isinstance(f, decimal.Decimal):
+        f = decimal.Decimal(str(f))
+    return f.quantize(quantize, rounding=round)
+
+
+def dollar(f, round=decimal.ROUND_CEILING, precision=2):
+    """
+    This function rounds the passed float to 2 decimal places.
+    """
+    return decimal_round(f, round, precision)
+

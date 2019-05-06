@@ -3,6 +3,8 @@ from typing import List
 from .base import BaseModel
 from .entity import Entity
 from .assembly import Assembly
+from .loan_data import LoanData
+
 
 class FlowPricing(BaseModel):
 
@@ -19,6 +21,46 @@ class FlowPricing(BaseModel):
     # cash: List[float]
     # recognition: List[float]
     # invoice: List[float]
+
+    def __init__(self, cash=None, recognition=None, invoice=None):
+        self._cash = []
+        self._recognition = []
+        self._invoice = []
+
+        if cash is not None:
+            self.cash = cash
+        if recognition is not None:
+            self.recognition = recognition
+        if invoice is not None:
+            self.invoice = invoice
+
+    @property
+    def cash(self) -> str:
+        return self._cash
+
+    @cash.setter
+    def cash(self, cash: str):
+        self._cash = cash
+
+    @property
+    def recognition(self) -> str:
+        return self._recognition
+
+    @recognition.setter
+    def recognition(self, recognition: str):
+        self._recognition = recognition
+
+    @property
+    def invoice(self) -> str:
+        return self._invoice
+
+    @invoice.setter
+    def invoice(self, invoice: str):
+        self._invoice = invoice
+
+
+
+
 
 
 class FlowForecast(BaseModel):
@@ -56,6 +98,7 @@ class Flow(BaseModel):
         'seasonality': List[float],
         'entity': Entity,
         'assembly': Assembly,
+        'loan_data': LoanData
     }
 
     attribute_map = {
@@ -76,7 +119,8 @@ class Flow(BaseModel):
         'forecast': 'forecast',
         'seasonality': 'seasonality',
         'entity': 'entity',
-        'assembly': 'assembly'
+        'assembly': 'assembly',
+        'loan_data': 'loanData'
     }
 
     # _id: str
@@ -93,7 +137,7 @@ class Flow(BaseModel):
     # _seasonality: List[float]
 
     def __init__(self, id=None, name=None, type=None, project_id=None, entity_id=None, assembly_id=None, start_period=None, asset_useful_life=None, pricing=None, forecast=None, seasonality=None, balance_sheet=None,
-                 balance_sheet_subcategory=None, profit_loss=None, profit_loss_subcategory=None, cash_flow=None, entity=None, assembly=None):
+                 balance_sheet_subcategory=None, profit_loss=None, profit_loss_subcategory=None, cash_flow=None, entity=None, assembly=None, loan_data=None):
 
         self._id = None
         self._name = None
@@ -115,6 +159,7 @@ class Flow(BaseModel):
 
         self._entity = None
         self._assembly = None
+        self._loan_data = None
 
         if id is not None:
             self.id = id
@@ -152,11 +197,12 @@ class Flow(BaseModel):
             self.entity = entity
         if assembly is not None:
             self.assembly = assembly
+        if loan_data is not None:
+            self._loan_data = loan_data
 
     @property
-    def id(self):
+    def id(self) -> str:
         """Gets the id of this ReportFlow.
-
 
         :return: The id of this ReportFlow.
         :rtype: str
@@ -164,9 +210,8 @@ class Flow(BaseModel):
         return self._id
 
     @id.setter
-    def id(self, id):
+    def id(self, id: str):
         """Sets the id of this ReportFlow.
-
 
         :param id: The id of this ReportFlow.
         :type: str
@@ -175,9 +220,8 @@ class Flow(BaseModel):
         self._id = id
 
     @property
-    def name(self):
+    def name(self) -> str:
         """Gets the name of this ReportFlow.
-
 
         :return: The name of this ReportFlow.
         :rtype: str
@@ -185,7 +229,7 @@ class Flow(BaseModel):
         return self._name
 
     @name.setter
-    def name(self, name):
+    def name(self, name: str):
         """Sets the name of this ReportFlow.
 
 
@@ -196,12 +240,12 @@ class Flow(BaseModel):
         self._name = name
 
     @property
-    def type(self):
+    def type(self) -> str:
         return self._type
 
     @type.setter
-    def type(self, type):
-        allowed_values = ["inflow", "outflow"]
+    def type(self, type: str):
+        allowed_values = ["inflow", "outflow", "loan"]
         if type not in allowed_values:
             raise ValueError(
                 "Invalid value for `type` ({0}), must be one of {1}"
@@ -211,35 +255,35 @@ class Flow(BaseModel):
         self._type = type
 
     @property
-    def project_id(self):
+    def project_id(self) -> str:
         return self._project_id
 
     @project_id.setter
-    def project_id(self, project_id):
+    def project_id(self, project_id: str):
         self._project_id = project_id
 
     @property
-    def entity_id(self):
+    def entity_id(self) -> str:
         return self._entity_id
 
     @entity_id.setter
-    def entity_id(self, entity_id):
+    def entity_id(self, entity_id: str):
         self._entity_id = entity_id
 
     @property
-    def assembly_id(self):
+    def assembly_id(self) -> str:
         return self._assembly_id
 
     @assembly_id.setter
-    def assembly_id(self, assembly_id):
+    def assembly_id(self, assembly_id: str):
         self._assembly_id = assembly_id
 
     @property
-    def start_period(self):
+    def start_period(self) -> int:
         return self._start_period
 
     @start_period.setter
-    def start_period(self, start_period):
+    def start_period(self, start_period: int):
         self._start_period = start_period
 
     @property
@@ -251,11 +295,11 @@ class Flow(BaseModel):
         self._asset_useful_life = asset_useful_life
 
     @property
-    def balance_sheet(self):
+    def balance_sheet(self) -> str:
         return self._balance_sheet
 
     @balance_sheet.setter
-    def balance_sheet(self, balance_sheet):
+    def balance_sheet(self, balance_sheet: str):
         allowed_values = ['assets', 'liabilities', 'equity']
         if balance_sheet not in allowed_values:
             raise ValueError(
@@ -266,11 +310,11 @@ class Flow(BaseModel):
         self._balance_sheet = balance_sheet
 
     @property
-    def balance_sheet_subcategory(self):
+    def balance_sheet_subcategory(self) -> str:
         return self._balance_sheet_subcategory
 
     @balance_sheet_subcategory.setter
-    def balance_sheet_subcategory(self, balance_sheet_subcategory):
+    def balance_sheet_subcategory(self, balance_sheet_subcategory: str):
         allowed_values = [None, '', 'cash', 'receivables', 'prepaid-expenses', 'accrued-income',
                           'inventory', 'securities', 'other-assets', 'accrued-expenses',
                           'payables', 'unearned-income', 'debt', 'other-liabilities', 'retained-earnings',
@@ -284,11 +328,11 @@ class Flow(BaseModel):
         self._balance_sheet_subcategory = balance_sheet_subcategory
 
     @property
-    def profit_loss(self):
+    def profit_loss(self) -> str:
         return self._profit_loss
 
     @profit_loss.setter
-    def profit_loss(self, profit_loss):
+    def profit_loss(self, profit_loss: str):
         allowed_values = ['direct', 'indirect', 'taxes', 'dividends', 'none']
         if profit_loss not in allowed_values:
             raise ValueError(
@@ -299,11 +343,11 @@ class Flow(BaseModel):
         self._profit_loss = profit_loss
 
     @property
-    def profit_loss_subcategory(self):
+    def profit_loss_subcategory(self) -> str:
         return self._profit_loss_subcategory
 
     @profit_loss_subcategory.setter
-    def profit_loss_subcategory(self, profit_loss_subcategory):
+    def profit_loss_subcategory(self, profit_loss_subcategory: str):
         allowed_values = [None, '', 'revenue', 'cogs', 'sga', 'unusual-income', 'unusual-expense', 'other-income',
                           'other-expense', 'interest-income', 'interest-expense', 'taxes-operating', 'taxes-financing',
                           'taxes-investing', 'dividends', 'depreciation'
@@ -317,11 +361,11 @@ class Flow(BaseModel):
         self._profit_loss_subcategory = profit_loss_subcategory
 
     @property
-    def cash_flow(self):
+    def cash_flow(self) -> str:
         return self._cash_flow
 
     @cash_flow.setter
-    def cash_flow(self, cash_flow):
+    def cash_flow(self, cash_flow: str):
         allowed_values = ['operating', 'investing', 'financing']
         if cash_flow not in allowed_values:
             raise ValueError(
@@ -332,19 +376,19 @@ class Flow(BaseModel):
         self._cash_flow = cash_flow
 
     @property
-    def pricing(self):
+    def pricing(self) -> FlowPricing:
         return self._pricing
 
     @pricing.setter
-    def pricing(self, pricing):
+    def pricing(self, pricing: FlowPricing):
         self._pricing = pricing
 
     @property
-    def forecast(self):
+    def forecast(self) -> FlowForecast:
         return self._forecast
 
     @forecast.setter
-    def forecast(self, forecast):
+    def forecast(self, forecast: FlowForecast):
         self._forecast = forecast
 
     @property
@@ -370,3 +414,12 @@ class Flow(BaseModel):
     @assembly.setter
     def assembly(self, assembly):
         self._assembly = assembly
+
+    @property
+    def loan_data(self) -> LoanData:
+        return self._loan_data
+
+    @loan_data.setter
+    def loan_data(self, loan_data: LoanData):
+        self._loan_data = loan_data
+

@@ -169,6 +169,8 @@ def get_forecast_length(flow: Flow):
 
     years_to_forecast = useful_len(flow.forecast.quantity)
     residual_months = max(0, useful_len(flow.pricing.cash) - 1, useful_len(flow.pricing.recognition) - 1, useful_len(flow.pricing.invoice) - 1)
+    if flow.type == 'loan':
+        residual_months = max(residual_months, flow.loan_data.loan_term - 1)
     # if flow.type == 'outflow':
         # years_to_forecast = max(years_to_forecast, flow.asset_useful_life)
     return years_to_forecast + ceil(residual_months / 12)
@@ -205,10 +207,9 @@ def find_create_assembly_tree(category, flow: Flow, total: list):
     return assembly
 
 
-def get_flow_total(flow_container: InputFlowContainer, pricing: Sequence[float]):
+def get_flow_total(flow: Flow, pricing: Sequence[float], min_years: int):
 
-        flow = flow_container.flow
-        years_to_forecast = max(flow_container.min_years, get_forecast_length(flow))
+        years_to_forecast = max(min_years, get_forecast_length(flow))
         trimmed_forecast_price = flow.forecast.price[:useful_len(flow.forecast.price)]
         # add [0] after trimming list of non-zeros for residual of last year
         trimmed_forecast_quantity = flow.forecast.quantity[:useful_len(flow.forecast.quantity)]

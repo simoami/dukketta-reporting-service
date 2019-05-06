@@ -1,11 +1,13 @@
 from time import time
 from math import ceil
-from src.utils.common import find_by_id
-from src.utils.flow_utils import get_flow_total
-from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, \
-    ReportOutputItem, ReportFlow
 
-from src.utils.flow_utils import \
+from services.cache_service import CacheService
+from utils.common import find_by_id
+from utils.flow_utils import get_flow_total
+from models import InputProjectContainer, InputFlowContainer, ReportOutput, \
+    ReportOutputItem, ReportFlow, Flow, FlowPricing
+
+from utils.flow_utils import \
     useful_len, \
     fix_length, \
     aggregate_to_yearly, \
@@ -18,6 +20,8 @@ from src.utils.flow_utils import \
     sum_lists, \
     substract_lists, \
     apply_offset
+
+from utils import amortization
 
 
 class PLService:
@@ -275,13 +279,16 @@ class PLService:
     def build_flow_report(self, flow_container: InputFlowContainer, period: str, total_decimals: int = 0, offset: int = 0) -> ReportOutput:
 
         start = time()
-
         flow = flow_container.flow
+        cached = CacheService.get_flow_report(flow_container, report_type='bs', period=period, total_decimals=total_decimals, offset=offset)
+        if cached:
+            return ReportOutput(data=cached, duration=round((time() - start) * 1000))
 
         if flow.profit_loss == 'none':
             return ReportOutput(data=[])
 
-        years_to_forecast = max(flow_container.min_years, get_forecast_length(flow) + ceil(offset / 12))
+        min_years = flow_container.min_years
+        years_to_forecast = max(min_years, get_forecast_length(flow) + ceil(offset / 12))
 
         zero_total = zero_list(period, years_to_forecast)
 
@@ -317,72 +324,164 @@ class PLService:
         taxes.items.extend(taxes_subcategories.values())
         dividends.items.extend(dividends_subcategories.values())
 
-
         # 3. do flow calculations
 
-        # retained earnings
-        total_retained_earnings = zero_total
-        if flow.balance_sheet_subcategory == 'retained-earnings':
-            unit_recognition = prune_pricing(flow_container.flow, flow.pricing.recognition)
-            total_retained_earnings = apply_offset(get_flow_total(flow_container, unit_recognition), offset)
+        def do_flow_calcs(flow: Flow, offset: int = 0):
+            # retained earnings
+            total_retained_earnings = zero_total
+            if flow.balance_sheet_subcategory == 'retained-earnings':
+                unit_recognition = prune_pricing(flow, flow.pricing.recognition)
+                total_retained_earnings = apply_offset(get_flow_total(flow, unit_recognition, min_years), offset)
 
-        # handle total scaling to requested period
-        if period == 'yearly':
-            total_retained_earnings = fix_length(aggregate_to_yearly(total_retained_earnings), years_to_forecast)
+            # handle total scaling to requested period
+            if period == 'yearly':
+                total_retained_earnings = fix_length(aggregate_to_yearly(total_retained_earnings), years_to_forecast)
 
-        elif period == 'quarterly':
-            total_retained_earnings = fix_length(aggregate_to_quarterly(total_retained_earnings), years_to_forecast * 4)
+            elif period == 'quarterly':
+                total_retained_earnings = fix_length(aggregate_to_quarterly(total_retained_earnings), years_to_forecast * 4)
 
-        elif period == 'monthly':
-            total_retained_earnings = fix_length(total_retained_earnings, years_to_forecast * 12)
+            elif period == 'monthly':
+                total_retained_earnings = fix_length(total_retained_earnings, years_to_forecast * 12)
 
+            else:
+                start_month = (int(period)-1) * 12
+                end_month = start_month + 12
+                total_retained_earnings = total_retained_earnings[start_month:end_month]
+
+            # 3. apply retained earnings total to selected category
+
+            def update_category(category, subcategory=None, line_item=None):
+                total = round_list(total_retained_earnings, total_decimals)
+                if useful_len(total_retained_earnings) > 0:
+                    line_item.raw_total = total_retained_earnings
+                    line_item.total = total
+                    if subcategory:
+                        subcategory.total = sum_lists(subcategory.total, total)
+                    category.total = sum_lists(category.total, total)
+                    assembly = find_create_assembly_tree(line_item, flow, total)
+                    assembly.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
+
+            if flow.profit_loss != 'none' and flow.profit_loss_subcategory:
+
+                target_category = None
+                target_subcategory = None
+                target_line_item = None
+                # check for nested categorization
+                if flow.profit_loss in ['direct', 'indirect']:
+                    map_to_line_item = {
+                        'direct': direct_subcategories,
+                        'indirect': indirect_subcategories
+                    }
+                    target_category = operating
+                    target_subcategory = mapping['operating']['subcategories'][flow.profit_loss]['category']
+                    target_line_item = map_to_line_item[flow.profit_loss][flow.profit_loss_subcategory]
+
+                if flow.profit_loss == 'non-operating':
+                    target_category = non_operating
+                    target_line_item = non_operating_subcategories[flow.profit_loss_subcategory]
+
+                if flow.profit_loss == 'taxes':
+                    target_category = taxes
+                    target_line_item = taxes_subcategories[flow.profit_loss_subcategory]
+
+                if flow.profit_loss == 'dividends':
+                    target_category = dividends
+                    # target_line_item = target_category
+                    target_line_item = dividends_subcategories[flow.profit_loss_subcategory]
+
+                update_category(target_category, target_subcategory, target_line_item)
+
+        if flow.type == 'loan':
+            loan_data = flow.loan_data
+            amort = amortization.generate_payment_schedule(
+                amount=loan_data.loan_amount,
+                loan_term=loan_data.loan_term,
+                rate=loan_data.interest_rate,
+                payments_per_year=loan_data.payment_periods,
+                compound_frequency=loan_data.compound_frequency,
+                extra_payments=loan_data.extra_payments,
+                final_amount=loan_data.final_amount,
+                interest_only_periods=loan_data.interest_only_periods
+            )
+            schedule = list(amort['schedule'])
+            # schedule [0: monthly_installment, 1: principal, 2: interest, 3: interest_accrued, 4: balance]
+            loan_flow = Flow(
+                id=flow.id,
+                name="{0} - Loan".format(flow.name),
+                type='inflow',
+                project_id=flow.project_id,
+                entity_id=flow.entity_id,
+                assembly_id=flow.assembly_id,
+                start_period=flow.start_period,
+                asset_useful_life=flow.asset_useful_life,
+                pricing=FlowPricing(
+                    [float(loan_data.loan_amount)],
+                    [float(loan_data.loan_amount)],
+                    [float(loan_data.loan_amount)]
+                ),
+                forecast=flow.forecast,
+                seasonality=[100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                balance_sheet='liabilities',
+                balance_sheet_subcategory='debt',
+                profit_loss='none',
+                profit_loss_subcategory=None,
+                cash_flow='financing',
+                entity=flow.entity,
+                assembly=flow.assembly
+            )
+            interest_flow = Flow(
+                id=flow.id,
+                name="{0} - Interest".format(flow.name),
+                type='outflow',
+                project_id=flow.project_id,
+                entity_id=flow.entity_id,
+                assembly_id=flow.assembly_id,
+                start_period=flow.start_period,
+                asset_useful_life=flow.asset_useful_life,
+                pricing=FlowPricing(
+                    [float(x[3]) for x in schedule],
+                    [float(x[2]) for x in schedule],
+                    [float(x[0]) for x in schedule]
+                ),
+                forecast=flow.forecast,
+                seasonality=[100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                balance_sheet='equity',
+                balance_sheet_subcategory='retained-earnings',
+                profit_loss='indirect',
+                profit_loss_subcategory='interest-expense',
+                cash_flow='operating',
+                entity=flow.entity,
+                assembly=flow.assembly
+            )
+            principal_flow = Flow(
+                id=flow.id,
+                name="{0} - Principal".format(flow.name),
+                type='outflow',
+                project_id=flow.project_id,
+                entity_id=flow.entity_id,
+                assembly_id=flow.assembly_id,
+                start_period=flow.start_period,
+                asset_useful_life=flow.asset_useful_life,
+                pricing=FlowPricing(
+                    [float(x[1]) for x in schedule],
+                    [float(x[1]) for x in schedule],
+                    [float(x[1]) for x in schedule]
+                ),
+                forecast=flow.forecast,
+                seasonality=[100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                balance_sheet='liabilities',
+                balance_sheet_subcategory='debt',
+                profit_loss='none',
+                profit_loss_subcategory=None,
+                cash_flow='financing',
+                entity=flow.entity,
+                assembly=flow.assembly
+            )
+            do_flow_calcs(loan_flow, offset)
+            do_flow_calcs(interest_flow, offset)
+            do_flow_calcs(principal_flow, offset)
         else:
-            start_month = (int(period)-1) * 12
-            end_month = start_month + 12
-            total_retained_earnings = total_retained_earnings[start_month:end_month]
-
-        # 3. apply retained earnings total to selected category
-
-        def update_category(category, subcategory=None, line_item=None):
-            total = round_list(total_retained_earnings, total_decimals)
-            if useful_len(total) > 0:
-                line_item.raw_total = total_retained_earnings
-                line_item.total = total
-                if subcategory:
-                    subcategory.total = total
-                category.total = total
-                assembly = find_create_assembly_tree(line_item, flow, total)
-                assembly.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
-
-        if flow.profit_loss != 'none' and flow.profit_loss_subcategory:
-
-            target_category = None
-            target_subcategory = None
-            target_line_item = None
-            # check for nested categorization
-            if flow.profit_loss in ['direct', 'indirect']:
-                map_to_line_item = {
-                    'direct': direct_subcategories,
-                    'indirect': indirect_subcategories
-                }
-                target_category = operating
-                target_subcategory = mapping['operating']['subcategories'][flow.profit_loss]['category']
-                target_line_item = map_to_line_item[flow.profit_loss][flow.profit_loss_subcategory]
-
-            if flow.profit_loss == 'non-operating':
-                target_category = non_operating
-                target_line_item = non_operating_subcategories[flow.profit_loss_subcategory]
-
-            if flow.profit_loss == 'taxes':
-                target_category = taxes
-                target_line_item = taxes_subcategories[flow.profit_loss_subcategory]
-
-            if flow.profit_loss == 'dividends':
-                target_category = dividends
-                # target_line_item = target_category
-                target_line_item = dividends_subcategories[flow.profit_loss_subcategory]
-
-            update_category(target_category, target_subcategory, target_line_item)
+            do_flow_calcs(flow, offset)
 
         # calculate group totals
         group_total_operating_profit.total = sum_lists(direct.total, indirect.total)
@@ -390,7 +489,6 @@ class PLService:
         group_total_net_income.total = substract_lists(group_total_profit_before_taxes.total, taxes.total)
         group_total_retained_earnings.total = sum_lists(group_total_net_income.total, dividends.total)
 
-        end = time()
         # return ReportOutput(data=[target_category] if target_category else [])
         return ReportOutput(
             data=[
@@ -403,7 +501,7 @@ class PLService:
                 dividends,
                 group_total_retained_earnings
             ],
-            duration=round((end-start)*1000)
+            duration=round((time()-start)*1000)
         )
 
     @staticmethod

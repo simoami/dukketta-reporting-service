@@ -1,0 +1,223 @@
+from decimal import Decimal as D, ROUND_CEILING
+from src.utils.common import dollar, decimal_round
+
+import logging
+from collections import namedtuple
+
+MONTHS_IN_YEAR = D('12')
+UNIT_PRECISION = 4
+PERCENT_PRECISION = 5
+
+log = logging.getLogger('app')
+
+
+_when_to_num = {'end': 0, 'begin': 1,
+                'e': 0, 'b': 1,
+                0: 0, 1: 1,
+                'beginning': 1,
+                'start': 1,
+                'finish': 0}
+
+Installment = namedtuple('Installment', (
+        'monthly_installment',
+        'principal',
+        'interest',
+        'interest_accrued',
+        'balance',
+    )
+)
+
+
+def pmt(rate, nper, pv, fv=0, when='end'):
+    """
+    Compute the payment against loan principal plus interest.
+
+    Given:
+     * a present value, `pv` (e.g., an amount borrowed)
+     * a future value, `fv` (e.g., 0)
+     * an interest `rate` compounded once per period, of which
+       there are
+     * `nper` total
+     * and (optional) specification of whether payment is made
+       at the beginning (`when` = {'begin', 1}) or the end
+       (`when` = {'end', 0}) of each period
+    Return:
+       the (fixed) periodic payment.
+
+    Parameters
+    ----------
+    rate : Rate of interest (per period)
+    nper : Number of compounding periods
+    pv : Present value
+    fv : optional
+        Future value (default = 0)
+    when : {{'begin', 1}, {'end', 0}}, {string, int}
+        When payments are due ('begin' (1) or 'end' (0))
+    Returns
+    -------
+    out :
+        Payment against loan plus interest.  If all input is scalar, returns a scalar float.
+    """
+
+    when = _convert_when(when)
+    temp = (1 + rate) ** nper
+    mask = (rate == 0)
+    masked_rate = (1 if mask else rate)
+    fact = nper if mask else ((1 + masked_rate * when) * (temp - 1) / masked_rate)
+    return -(fv + pv * temp) / fact
+
+
+def get_effective_rate(rate, payments_per_year, cf):
+    p1 = 1 + rate / cf
+    p2 = cf / payments_per_year
+    return D(str(p1**p2 - 1))
+
+
+def get_periodic_payment(
+        effective_rate,
+        amount,
+        nper,
+        when='end'
+):
+
+    return -pmt(
+        effective_rate,
+        nper,
+        amount,
+        0,
+        when
+      )
+
+
+def get_adjusted_payments_per_year(payments_per_year, loan_term):
+    minimum_payments_per_year = MONTHS_IN_YEAR / loan_term
+    return max(minimum_payments_per_year, payments_per_year)
+
+
+def generate_payment_schedule(
+        amount,
+        loan_term: int,  # in months
+        rate,
+        payments_per_year,
+        compound_frequency,
+        extra_payment=D('0'),
+        interest_only_periods: int = 0,
+        when='end'
+    ):
+    # loanTermInMonths = loan_term * MONTHS_IN_YEAR
+    adjusted_payments_per_year = get_adjusted_payments_per_year(D(str(payments_per_year)), D(str(loan_term - interest_only_periods)))
+    nper = decimal_round(D(str(loan_term - interest_only_periods)) / MONTHS_IN_YEAR * adjusted_payments_per_year, round=ROUND_CEILING, precision=0)
+    effective_rate = get_effective_rate(D(str(rate)), adjusted_payments_per_year, D(str(compound_frequency)))
+    payment = get_periodic_payment(
+        effective_rate,
+        D(str(amount)),
+        nper,
+        when
+    )
+    monthly_rate = get_effective_rate(D(str(rate)), MONTHS_IN_YEAR, D(str(compound_frequency)))
+
+    # Totals
+    total_payments = payment * nper + interest_only_periods * amount * monthly_rate
+    total_interest = total_payments - amount
+
+    log.info('amount: {0:,.2f}\tmonthly rate: {1:.2f}\tperiodic payment: {2:.2f}\ttotal interest: {3:.2f}\ttotal_payments: {4:.2f}'.format(
+        amount, monthly_rate, payment, total_interest, total_payments))
+
+    # rate = Decimal(str(rate)).quantize(Decimal('.000001'))
+
+    return {
+        'period_interest_rate': decimal_round(effective_rate, precision=PERCENT_PRECISION),
+        'monthly_interest_rate': decimal_round(monthly_rate, precision=PERCENT_PRECISION),
+        'total_payments': dollar(total_payments),
+        'total_interest': dollar(total_interest),
+        'schedule': _generate_payment_schedule(loan_term, amount, extra_payment, adjusted_payments_per_year, monthly_rate, payment, interest_only_periods)
+    }
+
+
+# Internal Methods
+
+def _convert_when(when):
+    try:
+        return _when_to_num[when]
+    except (KeyError, TypeError):
+        return [_when_to_num[x] for x in when]
+
+
+def _generate_payment_schedule(
+        loan_term_months,
+        amount,
+        extra_payment,
+        payments_per_year,
+        monthly_rate,
+        base_payment,
+        interest_only_periods: int = 0
+):
+    interest_accrued = D('0')
+    balance = amount
+    payment = base_payment + extra_payment  # dollar(payment + extra_payment, round=ROUND_HALF_UP)
+    # _loan_paid_indicator = Decimal('0.00')
+    # while balance >= _loan_paid_indicator:
+    for i in range(1, loan_term_months + 1):
+        principal_period = i - interest_only_periods
+        apply_payment = principal_period % (12 / payments_per_year) == 0
+        last_period = i == loan_term_months
+        interest_raw = balance * monthly_rate
+        interest = interest_raw  # dollar(interest_raw, round=ROUND_HALF_UP)
+        if principal_period <= 0:
+            yield Installment(
+                decimal_round(interest, precision=UNIT_PRECISION),  # monthly_installment
+                D('0'),  # principal
+                decimal_round(interest, precision=UNIT_PRECISION), # interest
+                D('0'),  # interest_accrued
+                decimal_round(balance)  # balance
+            )
+            continue
+        interest_accrued += interest
+        monthly_installment = payment if apply_payment else D('0')
+        balance += interest
+        if last_period:
+            yield Installment(
+                decimal_round(balance, precision=UNIT_PRECISION),
+                decimal_round(balance - interest_accrued, precision=UNIT_PRECISION),
+                decimal_round(interest, precision=UNIT_PRECISION),
+                decimal_round(interest_accrued, precision=UNIT_PRECISION),
+                D('0')
+            )
+            break
+        # dollar(monthly_installment - interest_accrued, round=ROUND_HALF_UP) if apply_payment else D('0')
+        principal = monthly_installment - interest_accrued if apply_payment else D('0')
+        # principal = monthly_installment - interest
+        balance -= principal
+        if apply_payment:
+            balance -= interest_accrued
+
+        yield Installment(
+            decimal_round(monthly_installment, precision=UNIT_PRECISION),
+            decimal_round(principal, precision=UNIT_PRECISION),
+            decimal_round(interest, precision=UNIT_PRECISION),
+            decimal_round(interest_accrued, precision=UNIT_PRECISION),
+            decimal_round(balance)
+        )
+        if apply_payment:
+            interest_accrued = D('0')
+        i += 1
+
+
+# fv = 0
+# pv = 200000
+# rate = 0.075 / 12
+# nper = 15 * 12
+#
+# def f(pmt):
+#   return fv + pv*(1 + rate)**nper + pmt*(1 + rate*0) / rate*((1 + rate)**nper - 1)
+
+
+# fv = 0
+# pv = 200000
+# rate = 0.075 / 12
+# nper = 15 * 12
+#
+# for per in range(nper):
+#   principal = -np.ppmt(rate, per, nper, pv)
+#   interest = -np.ipmt(rate, per, nper, pv)
+#   print(principal, interest, principal + interest)

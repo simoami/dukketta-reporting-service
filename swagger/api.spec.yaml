@@ -680,6 +680,7 @@ definitions:
         enum:
         - inflow
         - outflow
+        - loan
       projectId:
         type: string
       entityId:
@@ -729,6 +730,7 @@ definitions:
         enum:
         - inflow
         - outflow
+        - loan
       projectId:
         type: string
       entityId:

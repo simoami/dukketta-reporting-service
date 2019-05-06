@@ -1,3 +1,4 @@
+import decimal
 import pprint
 import six
 import typing
@@ -42,6 +43,8 @@ def _deserialize(data, klass):
         return deserialize_date(data)
     elif klass == datetime.datetime:
         return deserialize_datetime(data)
+    elif klass == decimal.Decimal:
+        return deserialize_decimal(data)
     elif is_generic_type(klass):
         if isinstance(data, Mapping):
             return _deserialize_dict(data, klass.__args__[0])
@@ -102,6 +105,12 @@ def deserialize_datetime(string):
     except ImportError:
         return string
 
+
+def deserialize_decimal(value):
+    try:
+        return decimal.Decimal(str(value))
+    except ImportError:
+        return value
 
 def deserialize_model(data, klass):
     """Deserializes list or dict to model.

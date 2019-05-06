@@ -1,8 +1,11 @@
 from time import time
 from math import ceil
+
+from models import FlowPricing
+from services.cache_service import CacheService
 from src.utils.common import find_by_id
 from src.utils.flow_utils import get_flow_total
-from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, ReportOutputItem, ReportFlow
+from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, ReportOutputItem, ReportFlow, Flow
 
 from src.utils.flow_utils import \
     useful_len, \
@@ -17,6 +20,7 @@ from src.utils.flow_utils import \
     sum_lists, \
     sum_many_lists, \
     apply_offset
+from utils import amortization
 
 
 class CFService:
@@ -228,9 +232,12 @@ class CFService:
     def build_flow_report(self, flow_container: InputFlowContainer, period: str, total_decimals: int = 0, offset: int = 0) -> ReportOutput:
 
         start = time()
-
         flow = flow_container.flow
+        cached = CacheService.get_flow_report(flow_container, report_type='bs', period=period, total_decimals=total_decimals, offset=offset)
+        if cached:
+            return ReportOutput(data=cached, duration=round((time() - start) * 1000))
 
+        min_years = flow_container.min_years
         years_to_forecast = max(flow_container.min_years, get_forecast_length(flow) + ceil(offset / 12))
 
         # 1. initialize the report components (categories and subcategories and zero totals)
@@ -256,62 +263,153 @@ class CFService:
 
         # 3. do flow calculations
 
+        def do_flow_calcs(flow: Flow, offset: int = 0):
 
-        # cash
-        unit_cash = prune_pricing(flow_container.flow, flow.pricing.cash)
-        total_cash = apply_offset(get_flow_total(flow_container, unit_cash), offset)
+            # cash
+            unit_cash = prune_pricing(flow, flow.pricing.cash)
+            total_cash = apply_offset(get_flow_total(flow, unit_cash, min_years), offset)
 
-        # handle total scaling to requested period
-        if period == 'yearly':
-            total_cash = fix_length(aggregate_to_yearly(total_cash), years_to_forecast)
+            # handle total scaling to requested period
+            if period == 'yearly':
+                total_cash = fix_length(aggregate_to_yearly(total_cash), years_to_forecast)
 
-        elif period == 'quarterly':
-            total_cash = fix_length(aggregate_to_quarterly(total_cash), years_to_forecast * 4)
+            elif period == 'quarterly':
+                total_cash = fix_length(aggregate_to_quarterly(total_cash), years_to_forecast * 4)
 
-        elif period == 'monthly':
-            total_cash = fix_length(total_cash, years_to_forecast * 12)
+            elif period == 'monthly':
+                total_cash = fix_length(total_cash, years_to_forecast * 12)
 
+            else:
+                start_month = (int(period)-1) * 12
+                end_month = start_month + 12
+                total_cash = total_cash[start_month:end_month]
+
+            # 3. apply retained earnings total to selected category
+
+            map_to_custom_subcategory = {
+                'depreciation': 'capital-expenditure'
+            }
+            target_category = mapping[flow.cash_flow]['category']
+            target_subcategories = mapping[flow.cash_flow]['subcategories']
+            subcategory_name = flow.profit_loss_subcategory or flow.balance_sheet_subcategory
+
+            target_subcategory = None
+
+            if subcategory_name in map_to_custom_subcategory and map_to_custom_subcategory[subcategory_name] in target_subcategories:
+                target_subcategory = target_subcategories[map_to_custom_subcategory[subcategory_name]]
+            elif subcategory_name in target_subcategories:
+                target_subcategory = target_subcategories[subcategory_name]
+
+            if target_subcategory:
+                total = round_list(total_cash, total_decimals)
+                if useful_len(total_cash) > 0:
+                    target_subcategory.raw_total = sum_lists(target_subcategory.raw_total, total_cash)
+                    target_subcategory.total = sum_lists(target_subcategory.total, total)
+                    target_category.total = sum_lists(target_category.total, total)
+                    category = find_create_assembly_tree(target_subcategory, flow, total)
+                    category.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
+
+        if flow.type == 'loan':
+            loan_data = flow.loan_data
+            amort = amortization.generate_payment_schedule(
+                amount=loan_data.loan_amount,
+                loan_term=loan_data.loan_term,
+                rate=loan_data.interest_rate,
+                payments_per_year=loan_data.payment_periods,
+                compound_frequency=loan_data.compound_frequency,
+                extra_payments=loan_data.extra_payments,
+                final_amount=loan_data.final_amount,
+                interest_only_periods=loan_data.interest_only_periods
+            )
+            schedule = list(amort['schedule'])
+            # schedule [0: monthly_installment, 1: principal, 2: interest, 3: interest_accrued, 4: balance]
+            loan_flow = Flow(
+                id=flow.id,
+                name="{0} - Loan".format(flow.name),
+                type='inflow',
+                project_id=flow.project_id,
+                entity_id=flow.entity_id,
+                assembly_id=flow.assembly_id,
+                start_period=flow.start_period,
+                asset_useful_life=flow.asset_useful_life,
+                pricing=FlowPricing(
+                    [float(loan_data.loan_amount)],
+                    [float(loan_data.loan_amount)],
+                    [float(loan_data.loan_amount)]
+                ),
+                forecast=flow.forecast,
+                seasonality=[100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                balance_sheet='liabilities',
+                balance_sheet_subcategory='debt',
+                profit_loss='none',
+                profit_loss_subcategory=None,
+                cash_flow='financing',
+                entity=flow.entity,
+                assembly=flow.assembly
+            )
+            interest_flow = Flow(
+                id=flow.id,
+                name="{0} - Interest".format(flow.name),
+                type='outflow',
+                project_id=flow.project_id,
+                entity_id=flow.entity_id,
+                assembly_id=flow.assembly_id,
+                start_period=flow.start_period,
+                asset_useful_life=flow.asset_useful_life,
+                pricing=FlowPricing(
+                    [float(x[3]) for x in schedule],
+                    [float(x[2]) for x in schedule],
+                    [float(x[0]) for x in schedule]
+                ),
+                forecast=flow.forecast,
+                seasonality=[100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                balance_sheet='equity',
+                balance_sheet_subcategory='retained-earnings',
+                profit_loss='indirect',
+                profit_loss_subcategory='interest-expense',
+                cash_flow='operating',
+                entity=flow.entity,
+                assembly=flow.assembly
+            )
+            principal_flow = Flow(
+                id=flow.id,
+                name="{0} - Principal".format(flow.name),
+                type='outflow',
+                project_id=flow.project_id,
+                entity_id=flow.entity_id,
+                assembly_id=flow.assembly_id,
+                start_period=flow.start_period,
+                asset_useful_life=flow.asset_useful_life,
+                pricing=FlowPricing(
+                    [float(x[1]) for x in schedule],
+                    [float(x[1]) for x in schedule],
+                    [float(x[1]) for x in schedule]
+                ),
+                forecast=flow.forecast,
+                seasonality=[100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                balance_sheet='liabilities',
+                balance_sheet_subcategory='debt',
+                profit_loss='none',
+                profit_loss_subcategory=None,
+                cash_flow='financing',
+                entity=flow.entity,
+                assembly=flow.assembly
+            )
+            do_flow_calcs(loan_flow, offset)
+            do_flow_calcs(interest_flow, offset)
+            do_flow_calcs(principal_flow, offset)
         else:
-            start_month = (int(period)-1) * 12
-            end_month = start_month + 12
-            total_cash = total_cash[start_month:end_month]
-
-        # 3. apply retained earnings total to selected category
-
-        map_to_custom_subcategory = {
-            'depreciation': 'capital-expenditure'
-        }
-        target_category = mapping[flow.cash_flow]['category']
-        target_subcategories = mapping[flow.cash_flow]['subcategories']
-        subcategory_name = flow.profit_loss_subcategory or flow.balance_sheet_subcategory
-
-        target_subcategory = None
-
-        if subcategory_name in map_to_custom_subcategory and map_to_custom_subcategory[subcategory_name] in target_subcategories:
-            target_subcategory = target_subcategories[map_to_custom_subcategory[subcategory_name]]
-        elif subcategory_name in target_subcategories:
-            target_subcategory = target_subcategories[subcategory_name]
-
-        if target_subcategory:
-            total = round_list(total_cash, total_decimals)
-            if useful_len(total) > 0:
-                target_subcategory.raw_total = total_cash
-                target_subcategory.total = total
-                target_category.total = total
-                category = find_create_assembly_tree(target_subcategory, flow, total)
-                category.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
+            do_flow_calcs(flow, offset)
 
         # calculate group totals
         group_change_in_cash_flow.total = sum_many_lists(operating.total, investing.total, financing.total)
         group_starting_cash_flow.total, group_ending_cash_flow.total = CFService.cf_balances(group_change_in_cash_flow.total)
 
-        end = time()
-
         # return ReportOutput(data=[target_category] if target_category else [])
         return ReportOutput(data=[
             operating, investing, financing,
             group_starting_cash_flow, group_change_in_cash_flow, group_ending_cash_flow
-        ], duration=round((end-start)*1000))
+        ], duration=round((time() - start) * 1000))
 
     @staticmethod
     def build_report_mapping(period: str, years_to_forecast: int):
