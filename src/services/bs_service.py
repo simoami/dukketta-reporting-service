@@ -1,13 +1,8 @@
 from time import time
 from math import ceil
 
-from utils import amortization
-from utils.common import find_by_id
-from utils.flow_utils import get_flow_total
-from models import InputProjectContainer, InputFlowContainer, ReportOutput, ReportOutputItem, ReportFlow, Flow, \
-    FlowPricing
-
-from utils.flow_utils import \
+from src.utils.common import find_by_id
+from src.utils.flow_utils import \
     useful_len, \
     fix_length, \
     negate_list, \
@@ -20,10 +15,13 @@ from utils.flow_utils import \
     zero_list, \
     find_create_assembly_tree, \
     apply_offset, \
-    substract_lists
+    substract_lists, \
+    get_flow_total
+from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, ReportOutputItem, ReportFlow, Flow, \
+    FlowPricing
+from src.utils import amortization
+from src.services.cache_service import CacheService
 
-
-from services.cache_service import CacheService
 
 
 class BSService:

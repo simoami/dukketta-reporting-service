@@ -1,12 +1,7 @@
 from time import time
 from math import ceil
 
-from models import FlowPricing
-from services.cache_service import CacheService
 from src.utils.common import find_by_id
-from src.utils.flow_utils import get_flow_total
-from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, ReportOutputItem, ReportFlow, Flow
-
 from src.utils.flow_utils import \
     useful_len, \
     fix_length, \
@@ -19,8 +14,12 @@ from src.utils.flow_utils import \
     find_create_assembly_tree, \
     sum_lists, \
     sum_many_lists, \
-    apply_offset
-from utils import amortization
+    apply_offset, \
+    get_flow_total
+from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, ReportOutputItem, ReportFlow, Flow, \
+    FlowPricing
+from src.utils import amortization
+from src.services.cache_service import CacheService
 
 
 class CFService:
