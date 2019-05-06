@@ -78,12 +78,12 @@ jobs:
           name: Build application Docker image
           command: |
             bin/build.sh $APP_NAME
-      - run:
-          name: Test image
-          command: |
-            docker run -d -p 8080:8080 --name built-image $IMAGE_NAME
-            sleep 10
-            docker run --network container:built-image appropriate/curl --retry 10 --retry-connrefused http://localhost:8080/healthz | grep "OK"
+#      - run:
+#          name: Test image
+#          command: |
+#            docker run -d -p 8080:8080 --name built-image $IMAGE_NAME
+#            sleep 10
+#            docker run --network container:built-image appropriate/curl --retry 10 --retry-connrefused http://localhost:8080/healthz | grep "OK"
       - run:
           name: Save Docker image layer cache
           command: |
