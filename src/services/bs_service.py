@@ -474,9 +474,9 @@ class BSService:
                 start_period=flow.start_period,
                 asset_useful_life=flow.asset_useful_life,
                 pricing=FlowPricing(
-                    [float(x[3]) for x in schedule],
+                    [float(x[0] - x[1]) for x in schedule],
                     [float(x[2]) for x in schedule],
-                    [float(x[0]) for x in schedule]
+                    [float(x[0] - x[1]) for x in schedule],
                 ),
                 forecast=flow.forecast,
                 seasonality=[100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
