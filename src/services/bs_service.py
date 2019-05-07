@@ -237,9 +237,9 @@ class BSService:
         # 2. do flow calculations
 
         def do_flow_calcs(flow: Flow, offset: int = 0):
-            unit_cash = prune_pricing(flow_container.flow, flow.pricing.cash)
-            unit_recognition = prune_pricing(flow_container.flow, flow.pricing.recognition)
-            unit_invoice = prune_pricing(flow_container.flow, flow.pricing.invoice)
+            unit_cash = prune_pricing(flow, flow.pricing.cash)
+            unit_recognition = prune_pricing(flow, flow.pricing.recognition)
+            unit_invoice = prune_pricing(flow, flow.pricing.invoice)
 
             unit_cash_cumul = cumulative_sum(fix_length(unit_cash, years_to_forecast * 12))
             unit_recognition_cumul = cumulative_sum(fix_length(unit_recognition, years_to_forecast * 12))
