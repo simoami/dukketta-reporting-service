@@ -421,8 +421,8 @@ class BSService:
                     raw_total = total_retained_earnings
                     raw_total = negate_list(raw_total) if flow.balance_sheet == 'assets' else raw_total
                     total = round_list(raw_total, total_decimals)
-                    target_subcategory.raw_total = raw_total
-                    target_subcategory.total = total
+                    target_subcategory.raw_total = sum_lists(target_subcategory.raw_total, raw_total)
+                    target_subcategory.total = sum_lists(target_subcategory.total, total)
                     category = find_create_assembly_tree(target_subcategory, flow, total)
                     category.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
 
