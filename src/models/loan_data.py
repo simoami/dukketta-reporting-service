@@ -9,7 +9,7 @@ class LoanData(BaseModel):
         'loan_amount': Decimal,
         'loan_term': int,
         'interest_rate': Decimal,
-        'payment_periods': Decimal,
+        'payments_per_year': Decimal,
         'compound_frequency': Decimal,
         'extra_payment': Decimal,
         'final_amount': Decimal,
@@ -20,21 +20,21 @@ class LoanData(BaseModel):
         'loan_amount': 'loanAmount',
         'loan_term': 'loanTerm',
         'interest_rate': 'interestRate',
-        'payment_periods': 'paymentPeriods',
+        'payments_per_year': 'paymentsPerYear',
         'compound_frequency': 'compoundFrequency',
         'extra_payment': 'extraPayment',
         'final_amount': 'finalAmount',
         'interest_only_periods': 'interestOnlyPeriods'
     }
 
-    def __init__(self, loan_type=None, loan_amount=None, loan_term=None, interest_rate=None, payment_periods=None,
+    def __init__(self, loan_type=None, loan_amount=None, loan_term=None, interest_rate=None, payments_per_year=None,
                  compound_frequency=None, extra_payment=None, final_amount=None, interest_only_period=None):
 
         self._loan_type = None
         self._loan_amount = Decimal('0')
         self._loan_term = None
         self._interest_rate = Decimal('0')
-        self._payment_periods = None
+        self._payments_per_year = None
         self._compound_frequency = None
         self._extra_payment = None
         self._final_amount = Decimal('0')
@@ -48,8 +48,8 @@ class LoanData(BaseModel):
             self.loan_term = loan_term
         if interest_rate is not None:
             self.interest_rate = interest_rate
-        if payment_periods is not None:
-            self.payment_periods = payment_periods
+        if payments_per_year is not None:
+            self.payments_per_year = payments_per_year
         if compound_frequency is not None:
             self.compound_frequency = compound_frequency
         if extra_payment is not None:
@@ -92,12 +92,12 @@ class LoanData(BaseModel):
         self._interest_rate = interest_rate
 
     @property
-    def payment_periods(self):
-        return self._payment_periods
+    def payments_per_year(self):
+        return self._payments_per_year
 
-    @payment_periods.setter
-    def payment_periods(self, payment_periods):
-        self._payment_periods = payment_periods
+    @payments_per_year.setter
+    def payments_per_year(self, payments_per_year):
+        self._payments_per_year = payments_per_year
 
     @property
     def compound_frequency(self):

@@ -432,7 +432,7 @@ class BSService:
                 amount=loan_data.loan_amount,
                 loan_term=loan_data.loan_term,
                 rate=loan_data.interest_rate,
-                payments_per_year=loan_data.payment_periods,
+                payments_per_year=loan_data.payments_per_year,
                 compound_frequency=loan_data.compound_frequency,
                 extra_payment=loan_data.extra_payment,
                 final_amount=loan_data.final_amount,
