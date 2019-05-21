@@ -365,18 +365,19 @@ class PLService:
                 target_subcategory = None
                 target_line_item = None
                 # check for nested categorization
-                if flow.profit_loss in ['direct', 'indirect']:
-                    map_to_line_item = {
-                        'direct': direct_subcategories,
-                        'indirect': indirect_subcategories
-                    }
+                if flow.profit_loss == 'direct':
                     target_category = operating
-                    target_subcategory = mapping['operating']['subcategories'][flow.profit_loss]['category']
-                    target_line_item = map_to_line_item[flow.profit_loss][flow.profit_loss_subcategory]
+                    target_subcategory = direct
+                    target_line_item = direct_subcategories[flow.profit_loss_subcategory]
 
-                if flow.profit_loss == 'non-operating':
-                    target_category = non_operating
-                    target_line_item = non_operating_subcategories[flow.profit_loss_subcategory]
+                if flow.profit_loss == 'indirect':
+                    if flow.cash_flow == 'operating' or flow.profit_loss_subcategory == 'depreciation':
+                        target_category = operating
+                        target_subcategory = indirect
+                        target_line_item = indirect_subcategories[flow.profit_loss_subcategory]
+                    else:
+                        target_category = non_operating
+                        target_line_item = non_operating_subcategories[flow.profit_loss_subcategory]
 
                 if flow.profit_loss == 'taxes':
                     target_category = taxes
