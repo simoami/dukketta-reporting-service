@@ -301,7 +301,9 @@ class CFService:
 
             if target_subcategory:
                 total = round_list(total_cash, total_decimals)
-                if useful_len(total_cash) > 0:
+                # TODO Make adding flows with no values an option
+                if True:
+                # if useful_len(total_cash) > 0:
                     target_subcategory.raw_total = sum_lists(target_subcategory.raw_total, total_cash)
                     target_subcategory.total = sum_lists(target_subcategory.total, total)
                     target_category.total = sum_lists(target_category.total, total)

@@ -341,7 +341,9 @@ class BSService:
 
             # 3. update report components with calculation results
             total = round_list(total_cash_cumul, total_decimals)
-            if useful_len(total_cash_cumul) > 0:
+            # TODO Make adding flows with no values an option
+            if True:
+            # if useful_len(total_cash_cumul) > 0:
                 assets_subcategories['cash'].raw_total = sum_lists(assets_subcategories['cash'].raw_total, total_cash_cumul)
                 assets_subcategories['cash'].total = sum_lists(assets_subcategories['cash'].total, total)
                 category = find_create_assembly_tree(assets_subcategories['cash'], flow, total)
@@ -350,7 +352,9 @@ class BSService:
             if flow.type == 'inflow':
                 # receivable
                 total = round_list(total_receivable, total_decimals)
-                if useful_len(total_receivable) > 0:
+                # TODO Make adding flows with no values an option
+                if True:
+                # if useful_len(total_receivable) > 0:
                     assets_subcategories['receivable'].raw_total = sum_lists(assets_subcategories['receivable'].raw_total, total_receivable)
                     assets_subcategories['receivable'].total = sum_lists(assets_subcategories['receivable'].total, total)
                     category = find_create_assembly_tree(assets_subcategories['receivable'], flow, total)
@@ -358,7 +362,9 @@ class BSService:
                         ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
                 # unearned
                 total = round_list(negate_list(total_unearned), total_decimals)
-                if useful_len(total_unearned) > 0:
+                # TODO Make adding flows with no values an option
+                if True:
+                # if useful_len(total_unearned) > 0:
                     liabilities_subcategories['unearned'].raw_total = substract_lists(liabilities_subcategories['unearned'].raw_total, total_unearned)
                     liabilities_subcategories['unearned'].total = sum_lists(liabilities_subcategories['unearned'].total, total)
                     category = find_create_assembly_tree(liabilities_subcategories['unearned'], flow, total)
@@ -366,7 +372,9 @@ class BSService:
                         ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
                 # accrued-income
                 total = round_list(total_accrued_income, total_decimals)
-                if useful_len(total_accrued_income) > 0:
+                # TODO Make adding flows with no values an option
+                if True:
+                # if useful_len(total_accrued_income) > 0:
                     assets_subcategories['accrued-income'].raw_total = sum_lists(assets_subcategories['accrued-income'].raw_total, total_accrued_income)
                     assets_subcategories['accrued-income'].total = sum_lists(assets_subcategories['accrued-income'].total, total)
                     category = find_create_assembly_tree(assets_subcategories['accrued-income'], flow, total)
@@ -376,7 +384,9 @@ class BSService:
             else:
                 # payable
                 total = round_list(negate_list(total_payable), total_decimals)
-                if useful_len(total_payable) > 0:
+                # TODO Make adding flows with no values an option
+                if True:
+                # if useful_len(total_payable) > 0:
                     liabilities_subcategories['payable'].raw_total = substract_lists(liabilities_subcategories['payable'].raw_total, total_payable)
                     liabilities_subcategories['payable'].total = sum_lists(liabilities_subcategories['payable'].total, total)
                     category = find_create_assembly_tree(liabilities_subcategories['payable'], flow, total)
@@ -387,7 +397,9 @@ class BSService:
                     if flow.profit_loss_subcategory == 'depreciation' \
                     else assets_subcategories['prepaid-expenses']
                 total = round_list(negate_list(total_prepaid), total_decimals)
-                if useful_len(total_prepaid) > 0:
+                # TODO Make adding flows with no values an option
+                if True:
+                # if useful_len(total_prepaid) > 0:
                     target_subcategory.raw_total = substract_lists(target_subcategory.raw_total, total_prepaid)
                     target_subcategory.total = sum_lists(target_subcategory.total, total)
                     category = find_create_assembly_tree(target_subcategory, flow, total)
@@ -401,7 +413,9 @@ class BSService:
                 #     ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
                 # accrued-expense
                 total = round_list(negate_list(total_accrued_expense), total_decimals)
-                if useful_len(total_accrued_expense) > 0:
+                # TODO Make adding flows with no values an option
+                if True:
+                # if useful_len(total_accrued_expense) > 0:
                     liabilities_subcategories['accrued-expense'].raw_total = substract_lists(liabilities_subcategories['accrued-expense'].raw_total, total_accrued_expense)
                     liabilities_subcategories['accrued-expense'].total = sum_lists(liabilities_subcategories['accrued-expense'].total, total)
                     category = find_create_assembly_tree(liabilities_subcategories['accrued-expense'], flow, total)
@@ -417,14 +431,17 @@ class BSService:
                     'equity': equity_subcategories
                 }
                 target_subcategory = map_to_category[flow.balance_sheet][flow.balance_sheet_subcategory]
-                if target_subcategory and useful_len(total_retained_earnings) > 0:
-                    raw_total = total_retained_earnings
-                    raw_total = negate_list(raw_total) if flow.balance_sheet == 'assets' else raw_total
-                    total = round_list(raw_total, total_decimals)
-                    target_subcategory.raw_total = sum_lists(target_subcategory.raw_total, raw_total)
-                    target_subcategory.total = sum_lists(target_subcategory.total, total)
-                    category = find_create_assembly_tree(target_subcategory, flow, total)
-                    category.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
+                if target_subcategory:
+                    # TODO Make adding flows with no values an option
+                    if True:
+                    # if useful_len(total_retained_earnings) > 0:
+                        raw_total = total_retained_earnings
+                        raw_total = negate_list(raw_total) if flow.balance_sheet == 'assets' else raw_total
+                        total = round_list(raw_total, total_decimals)
+                        target_subcategory.raw_total = sum_lists(target_subcategory.raw_total, raw_total)
+                        target_subcategory.total = sum_lists(target_subcategory.total, total)
+                        category = find_create_assembly_tree(target_subcategory, flow, total)
+                        category.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
 
         if flow.type == 'loan':
             loan_data = flow.loan_data

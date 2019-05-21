@@ -350,7 +350,9 @@ class PLService:
 
             def update_category(category, subcategory=None, line_item=None):
                 total = round_list(total_retained_earnings, total_decimals)
-                if useful_len(total_retained_earnings) > 0:
+                # TODO Make adding flows with no values an option
+                # if useful_len(total_retained_earnings) > 0:
+                if True:
                     line_item.raw_total = total_retained_earnings
                     line_item.total = total
                     if subcategory:
