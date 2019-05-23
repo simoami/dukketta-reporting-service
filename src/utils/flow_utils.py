@@ -7,31 +7,52 @@ from src.models import Flow, ReportEntity, ReportAssembly, InputFlowContainer
 Number = Union[float, int]
 
 
-def aggregate_to_yearly(monthly: Sequence[float]) -> List[float]:
+def aggregate_to_yearly(monthly: Sequence[float], offset: int = 0) -> List[float]:
     """
     Aggregate the input array into a yearly array
     :param monthly: The input array with monthly values
+    :param offset: The month offset from january the start date of the supplied monthly list is.
+    e.g. if first value is for month of Nov, then pass -2 or 10 as offset to get aggregate of nov, dec,
+    then aggregate of next year (12 values)...etc
     :return: The output array with yearly values
     """
-    yearly = []
-    while len(monthly) > 0:
-        year, monthly = sum(monthly[:12]), monthly[12:]
-        yearly.append(year)
-    return yearly
+    # yearly = []
+    # while len(monthly) > 0:
+    #     year, monthly = sum(monthly[:12]), monthly[12:]
+    #     yearly.append(year)
+    # return yearly
+    return [sum(monthly[max(i, 0):12+i]) for i in range(-((12+offset)%12), len(monthly), 12)]
 
 
-def aggregate_to_quarterly(monthly: Sequence[float]) -> List[float]:
+def aggregate_to_quarterly(monthly: Sequence[float], offset: int = 0) -> List[float]:
     """
     Aggregate the input array into a quarterly array
     :param monthly: The input array with monthly values
+    :param offset: The month offset from january the start date of the supplied monthly list is.
+    e.g. if first value is for month of Nov, then pass -2 or 10 as offset to get aggregate of nov, dec,
+    then aggregate of next quarter (3 values)...etc
     :return: The output array with quarterly values
     """
-    quarterly = []
-    while len(monthly) > 0:
-        quarter, monthly = sum(monthly[:4]), monthly[4:]
-        quarterly.append(quarter)
-    return quarterly
+    # quarterly = []
+    # while len(monthly) > 0:
+    #     quarter, monthly = sum(monthly[:4]), monthly[4:]
+    #     quarterly.append(quarter)
+    # return quarterly
+    return [sum(monthly[max(i, 0):3+i]) for i in range(-((3+offset)%3), len(monthly), 3)]
 
+
+def bs_snapshot(monthly: Sequence[float], period: str, offset: int = 0):
+    """
+    Returns a list of period snapshots, that is the last element for each period.
+    :param monthly: The input array with monthly values
+    :param period: the snapshot period. either yearly, quarterly or monthly
+    :param offset: The month offset from january the start date of the supplied monthly list is.
+    :return:
+    """
+    snapshot_period = ((11 - offset) % 12, 12) if period == 'yearly' \
+        else ((2 - offset) % 3, 3) if period == 'quarterly' \
+        else (0, 1)
+    return monthly[snapshot_period[0]::snapshot_period[1]]
 
 def split_to_monthly(yearly: Sequence[Number], allocation: Sequence[float]) -> List[Number]:
     """

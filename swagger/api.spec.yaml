@@ -717,6 +717,9 @@ definitions:
         type: string
       startPeriod:
         type: string
+      fiscalStartMonth:
+        type: integer
+        default: 1
   FlowInput:
     type: object
     title: FlowInput

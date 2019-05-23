@@ -1,7 +1,7 @@
 from time import time
 from math import ceil
 
-from src.utils.common import find_by_id
+from src.utils.common import find_by_id, parse_ymd
 from src.utils.flow_utils import \
     useful_len, \
     fix_length, \
@@ -41,8 +41,13 @@ class CFService:
 
         start = time()
 
+        project = project_container.project
+        project_offset = parse_ymd(project.start_period).month - 1 if project is not None else 0 # python months are 1-based. so we substract 1.
+        fiscal_offset = project.fiscal_start_month - 1 if project is not None else 0
+        aggregate_offset = project_offset - fiscal_offset
+
         offsets = [flow.start_period or 0 for flow in project_container.flows]
-        years_to_forecast = [get_forecast_length(flow) + ceil(offset / 12) for flow, offset in zip(project_container.flows, offsets)]
+        years_to_forecast = [get_forecast_length(flow) + ceil(offset / 12) + ceil(((flow.start_period or 0) + aggregate_offset) / 12) for flow, offset in zip(project_container.flows, offsets)]
         years_to_forecast = ceil(max(project_container.min_years, *years_to_forecast))
 
         # 1. initialize the report components (categories and subcategories and zero totals)
@@ -145,71 +150,71 @@ class CFService:
         if period == 'yearly':
             len = years_to_forecast
             for category in [operating, investing, financing]:
-                category.total = fix_length(round_list(aggregate_to_yearly(category.total), 0), len)
+                category.total = round_list(fix_length(aggregate_to_yearly(category.total, aggregate_offset), len), 0)
                 for line in category.items:
-                    line.total = fix_length(round_list(aggregate_to_yearly(line.total), 0), len)
+                    line.total = round_list(fix_length(aggregate_to_yearly(line.total, aggregate_offset), len), 0)
                     for entity in line.items:
-                        entity.total = fix_length(round_list(aggregate_to_yearly(entity.total), 0), len)
+                        entity.total = round_list(fix_length(aggregate_to_yearly(entity.total, aggregate_offset), len), 0)
                         for assembly in entity.items:
-                            assembly.total = fix_length(round_list(aggregate_to_yearly(assembly.total), 0), len)
+                            assembly.total = round_list(fix_length(aggregate_to_yearly(assembly.total, aggregate_offset), len), 0)
                             for flow in assembly.flows:
-                                flow.total = fix_length(round_list(aggregate_to_yearly(flow.total), 0), len)
+                                flow.total = round_list(fix_length(aggregate_to_yearly(flow.total, aggregate_offset), len), 0)
             # aggregate group totals
             for category in [group_starting_cash_flow, group_change_in_cash_flow, group_ending_cash_flow]:
-                category.total = fix_length(round_list(aggregate_to_yearly(category.total), 0), len)
+                category.total = round_list(fix_length(aggregate_to_yearly(category.total, aggregate_offset), len), 0)
 
         elif period == 'quarterly':
             len = years_to_forecast * 4
             for category in [operating, investing, financing]:
-                category.total = fix_length(round_list(aggregate_to_quarterly(category.total), 0), len)
+                category.total = round_list(fix_length(aggregate_to_quarterly(category.total, aggregate_offset), len), 0)
                 for line in category.items:
-                    line.total = fix_length(round_list(aggregate_to_quarterly(line.total), 0), len)
+                    line.total = round_list(fix_length(aggregate_to_quarterly(line.total, aggregate_offset), len), 0)
                     for entity in line.items:
-                        entity.total = fix_length(round_list(aggregate_to_quarterly(entity.total), 0), len)
+                        entity.total = round_list(fix_length(aggregate_to_quarterly(entity.total, aggregate_offset), len), 0)
                         for assembly in entity.items:
-                            assembly.total = fix_length(round_list(aggregate_to_quarterly(assembly.total), 0), len)
+                            assembly.total = round_list(fix_length(aggregate_to_quarterly(assembly.total, aggregate_offset), len), 0)
                             for flow in assembly.flows:
-                                flow.total = fix_length(round_list(aggregate_to_quarterly(flow.total), 0), len)
+                                flow.total = round_list(fix_length(aggregate_to_quarterly(flow.total, aggregate_offset), len), 0)
 
             # aggregate group totals
             for category in [group_starting_cash_flow, group_change_in_cash_flow, group_ending_cash_flow]:
-                category.total = fix_length(round_list(aggregate_to_quarterly(category.total), 0), len)
+                category.total = round_list(fix_length(aggregate_to_quarterly(category.total, aggregate_offset), len), 0)
 
         elif period == 'monthly':
             len = years_to_forecast * 12
             for category in [operating, investing, financing]:
-                category.total = fix_length(round_list(category.total, 0), len)
+                category.total = round_list(fix_length(category.total, len), 0)
                 for line in category.items:
-                    line.total = fix_length(round_list(line.total, 0), len)
+                    line.total = round_list(fix_length(line.total, len), 0)
                     for entity in line.items:
-                        entity.total = fix_length(round_list(entity.total, 0), len)
+                        entity.total = round_list(fix_length(entity.total, len), 0)
                         for assembly in entity.items:
-                            assembly.total = fix_length(round_list(assembly.total, 0), len)
+                            assembly.total = round_list(fix_length(assembly.total, len), 0)
                             for flow in assembly.flows:
-                                flow.total = fix_length(round_list(flow.total, 0), len)
+                                flow.total = round_list(fix_length(flow.total, len), 0)
 
             # aggregate group totals
             for category in [group_starting_cash_flow, group_change_in_cash_flow, group_ending_cash_flow]:
-                category.total = fix_length(round_list(category.total, 0), len)
+                category.total = round_list(fix_length(category.total, len), 0)
 
         else:
             len = 12
             start_month = (int(period)-1) * len
             # end_month = start_month + len
             for category in [operating, investing, financing]:
-                category.total = fix_length(round_list(category.total[start_month:], 0), len)
+                category.total = round_list(fix_length(category.total[start_month:], len), 0)
                 for line in category.items:
-                    line.total = fix_length(round_list(line.total[start_month:], 0), len)
+                    line.total = round_list(fix_length(line.total[start_month:], len), 0)
                     for entity in line.items:
-                        entity.total = fix_length(round_list(entity.total[start_month:], 0), len)
+                        entity.total = round_list(fix_length(entity.total[start_month:], len), 0)
                         for assembly in entity.items:
-                            assembly.total = fix_length(round_list(assembly.total[start_month:], 0), len)
+                            assembly.total = round_list(fix_length(assembly.total[start_month:], len), 0)
                             for flow in assembly.flows:
-                                flow.total = fix_length(round_list(flow.total[start_month:], 0), len)
+                                flow.total = round_list(fix_length(flow.total[start_month:], len), 0)
 
             # aggregate group totals
             for category in [group_starting_cash_flow, group_change_in_cash_flow, group_ending_cash_flow]:
-                category.total = fix_length(round_list(category.total[start_month:], 0), len)
+                category.total = round_list(fix_length(category.total[start_month:], len), 0)
 
         # calculate group totals
         group_change_in_cash_flow.total = sum_many_lists(operating.total, investing.total, financing.total)
@@ -236,8 +241,14 @@ class CFService:
         if cached:
             return ReportOutput(data=cached, duration=round((time() - start) * 1000))
 
+        project = flow_container.project
+        project_offset = parse_ymd(project.start_period).month - 1 if project is not None else 0 # python months are 1-based. so we substract 1.
+        flow_offset = flow.start_period or 0
+        fiscal_offset = project.fiscal_start_month - 1 if project is not None else 0
+        aggregate_offset = project_offset + flow_offset - fiscal_offset
+
         min_years = flow_container.min_years
-        years_to_forecast = max(flow_container.min_years, get_forecast_length(flow) + ceil(offset / 12))
+        years_to_forecast = max(flow_container.min_years, get_forecast_length(flow) + ceil(offset / 12)) + ceil(aggregate_offset / 12)
 
         # 1. initialize the report components (categories and subcategories and zero totals)
 
@@ -270,10 +281,10 @@ class CFService:
 
             # handle total scaling to requested period
             if period == 'yearly':
-                total_cash = fix_length(aggregate_to_yearly(total_cash), years_to_forecast)
+                total_cash = fix_length(aggregate_to_yearly(total_cash, aggregate_offset), years_to_forecast)
 
             elif period == 'quarterly':
-                total_cash = fix_length(aggregate_to_quarterly(total_cash), years_to_forecast * 4)
+                total_cash = fix_length(aggregate_to_quarterly(total_cash, aggregate_offset), years_to_forecast * 4)
 
             elif period == 'monthly':
                 total_cash = fix_length(total_cash, years_to_forecast * 12)

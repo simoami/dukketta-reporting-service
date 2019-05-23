@@ -1,7 +1,7 @@
 from time import time
 from math import ceil
 
-from src.utils.common import find_by_id
+from src.utils.common import find_by_id, parse_ymd
 from src.utils.flow_utils import \
     useful_len, \
     fix_length, \
@@ -16,12 +16,13 @@ from src.utils.flow_utils import \
     find_create_assembly_tree, \
     apply_offset, \
     substract_lists, \
-    get_flow_total
+    get_flow_total, \
+    bs_snapshot
+
 from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, ReportOutputItem, ReportFlow, Flow, \
     FlowPricing
 from src.utils import amortization
 from src.services.cache_service import CacheService
-
 
 
 class BSService:
@@ -30,8 +31,13 @@ class BSService:
 
         start = time()
 
+        project = project_container.project
+        project_offset = parse_ymd(project.start_period).month - 1 if project is not None else 0 # python months are 1-based. so we substract 1.
+        fiscal_offset = project.fiscal_start_month - 1 if project is not None else 0
+        snapshot_offset = project_offset - fiscal_offset
+
         offsets = [flow.start_period or 0 for flow in project_container.flows]
-        years_to_forecast = [get_forecast_length(flow) + ceil(offset / 12) for flow, offset in zip(project_container.flows, offsets)]
+        years_to_forecast = [get_forecast_length(flow) + ceil(offset / 12) + ceil(((flow.start_period or 0) + snapshot_offset) / 12) for flow, offset in zip(project_container.flows, offsets)]
         years_to_forecast = ceil(max(project_container.min_years, *years_to_forecast))
 
         # 1. initialize the report components (categories and subcategories and zero totals)
@@ -132,38 +138,37 @@ class BSService:
 
         # crop or aggregate totals to the requested period
         if period in {'yearly', 'quarterly', 'monthly'}:
-            snapshot_period = (11, 12) if period == 'yearly' else (2, 3) if period == 'quarterly' else (0, 1)
             len = years_to_forecast if period == 'yearly' else years_to_forecast * 4 if period == 'quarterly' else years_to_forecast * 12
-            assets.total = round_list(assets.total[snapshot_period[0]::snapshot_period[1]], 0)
-            liabilities_equity.total = round_list(liabilities_equity.total[snapshot_period[0]::snapshot_period[1]], 0)
-            liabilities.total = round_list(liabilities.total[snapshot_period[0]::snapshot_period[1]], 0)
-            equity.total = round_list(equity.total[snapshot_period[0]::snapshot_period[1]], 0)
+            assets.total = round_list(bs_snapshot(assets.total, period, snapshot_offset), 0)
+            liabilities_equity.total = round_list(bs_snapshot(liabilities_equity.total, period, snapshot_offset), 0)
+            liabilities.total = round_list(bs_snapshot(liabilities.total, period, snapshot_offset), 0)
+            equity.total = round_list(bs_snapshot(equity.total, period, snapshot_offset), 0)
             for line in assets.items:
-                line.total = round_list(line.total[snapshot_period[0]::snapshot_period[1]], 0)
+                line.total = round_list(bs_snapshot(line.total, period, snapshot_offset), 0)
                 for entity in line.items:
-                    entity.total = fix_length(round_list(entity.total[snapshot_period[0]::snapshot_period[1]], 0), len)
+                    entity.total = fix_length(round_list(bs_snapshot(entity.total, period, snapshot_offset), 0), len)
                     for assembly in entity.items:
-                        assembly.total = fix_length(round_list(assembly.total[snapshot_period[0]::snapshot_period[1]], 0), len)
+                        assembly.total = fix_length(round_list(bs_snapshot(assembly.total, period, snapshot_offset), 0), len)
                         for flow in assembly.flows:
-                            flow.total = fix_length(round_list(flow.total[snapshot_period[0]::snapshot_period[1]], 0), len)
+                            flow.total = fix_length(round_list(bs_snapshot(flow.total, period, snapshot_offset), 0), len)
 
             for line in liabilities.items:
-                line.total = round_list(line.total[snapshot_period[0]::snapshot_period[1]], 0)
+                line.total = round_list(bs_snapshot(line.total, period, snapshot_offset), 0)
                 for entity in line.items:
-                    entity.total = fix_length(round_list(entity.total[snapshot_period[0]::snapshot_period[1]], 0), len)
+                    entity.total = fix_length(round_list(bs_snapshot(entity.total, period, snapshot_offset), 0), len)
                     for assembly in entity.items:
-                        assembly.total = fix_length(round_list(assembly.total[snapshot_period[0]::snapshot_period[1]], 0), len)
+                        assembly.total = fix_length(round_list(bs_snapshot(assembly.total, period, snapshot_offset), 0), len)
                         for flow in assembly.flows:
-                            flow.total = fix_length(round_list(flow.total[snapshot_period[0]::snapshot_period[1]], 0), len)
+                            flow.total = fix_length(round_list(bs_snapshot(flow.total, period, snapshot_offset), 0), len)
 
             for line in equity.items:
-                line.total = round_list(line.total[snapshot_period[0]::snapshot_period[1]], 0)
+                line.total = round_list(bs_snapshot(line.total, period, snapshot_offset), 0)
                 for entity in line.items:
-                    entity.total = fix_length(round_list(entity.total[snapshot_period[0]::snapshot_period[1]], 0), len)
+                    entity.total = fix_length(round_list(bs_snapshot(entity.total, period, snapshot_offset), 0), len)
                     for assembly in entity.items:
-                        assembly.total = fix_length(round_list(assembly.total[snapshot_period[0]::snapshot_period[1]], 0), len)
+                        assembly.total = fix_length(round_list(bs_snapshot(assembly.total, period, snapshot_offset), 0), len)
                         for flow in assembly.flows:
-                            flow.total = fix_length(round_list(flow.total[snapshot_period[0]::snapshot_period[1]], 0), len)
+                            flow.total = fix_length(round_list(bs_snapshot(flow.total, period, snapshot_offset), 0), len)
 
         else:
             len = 12
@@ -219,8 +224,14 @@ class BSService:
         if cached:
             return ReportOutput(data=cached, duration=round((time() - start) * 1000))
 
+        project = flow_container.project
+        project_offset = parse_ymd(project.start_period).month - 1 if project is not None else 0 # python months are 1-based. so we substract 1.
+        flow_offset = flow.start_period or 0
+        fiscal_offset = project.fiscal_start_month - 1 if project is not None else 0
+        snapshot_offset = project_offset + flow_offset - fiscal_offset
+
         min_years = flow_container.min_years
-        years_to_forecast = max(min_years, get_forecast_length(flow) + ceil(offset / 12))
+        years_to_forecast = max(min_years, get_forecast_length(flow) + ceil(offset / 12) + ceil(snapshot_offset / 12))
 
         # 1. initialize the report components (categories and subcategories and zero totals)
 
@@ -314,17 +325,16 @@ class BSService:
 
             # handle total scaling to requested period
             if period in {'yearly', 'quarterly', 'monthly'}:
-                snapshot_period = (11, 12, 1) if period == 'yearly' else (2, 3, 4) if period == 'quarterly' else (0, 1, 12)
-                length_in_years_or_quarters = years_to_forecast * snapshot_period[2]
-                total_cash_cumul = fix_length(total_cash_cumul[snapshot_period[0]::snapshot_period[1]], length_in_years_or_quarters)
-                total_receivable = fix_length(total_receivable[snapshot_period[0]::snapshot_period[1]], length_in_years_or_quarters)
-                total_unearned = fix_length(total_unearned[snapshot_period[0]::snapshot_period[1]], length_in_years_or_quarters)
-                total_payable = fix_length(total_payable[snapshot_period[0]::snapshot_period[1]], length_in_years_or_quarters)
-                total_retained_earnings = fix_length(total_retained_earnings[snapshot_period[0]::snapshot_period[1]], length_in_years_or_quarters)
-                total_prepaid = fix_length(total_prepaid[snapshot_period[0]::snapshot_period[1]], length_in_years_or_quarters)
-                total_accrued_income = fix_length(total_accrued_income[snapshot_period[0]::snapshot_period[1]], length_in_years_or_quarters)
-                total_accrued_expense = fix_length(total_accrued_expense[snapshot_period[0]::snapshot_period[1]], length_in_years_or_quarters)
-                # total_depreciation_cumul = fix_length(total_depreciation_cumul[snapshot_period[0]::snapshot_period[1]], length_in_years_or_quarters)
+                length_in_years_or_quarters = years_to_forecast if period == 'yearly' else years_to_forecast * 4 if period == 'quarterly' else years_to_forecast * 12
+                total_cash_cumul = fix_length(bs_snapshot(total_cash_cumul, period, snapshot_offset), length_in_years_or_quarters)
+                total_receivable = fix_length(bs_snapshot(total_receivable, period, snapshot_offset), length_in_years_or_quarters)
+                total_unearned = fix_length(bs_snapshot(total_unearned, period, snapshot_offset), length_in_years_or_quarters)
+                total_payable = fix_length(bs_snapshot(total_payable, period, snapshot_offset), length_in_years_or_quarters)
+                total_retained_earnings = fix_length(bs_snapshot(total_retained_earnings, period, snapshot_offset), length_in_years_or_quarters)
+                total_prepaid = fix_length(bs_snapshot(total_prepaid, period, snapshot_offset), length_in_years_or_quarters)
+                total_accrued_income = fix_length(bs_snapshot(total_accrued_income, period, snapshot_offset), length_in_years_or_quarters)
+                total_accrued_expense = fix_length(bs_snapshot(total_accrued_expense, period, snapshot_offset), length_in_years_or_quarters)
+                # total_depreciation_cumul = fix_length(bs_snapshot(total_depreciation_cumul, period, snapshot_offset), length_in_years_or_quarters)
 
             else:
                 start_month = (int(period)-1) * 12
