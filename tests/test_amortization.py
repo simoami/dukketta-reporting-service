@@ -1,5 +1,5 @@
 import unittest
-from utils import amortization
+from services import amortization
 from utils.common import decimal_round
 from decimal import Decimal as D
 
@@ -17,7 +17,7 @@ class TestAmortization(unittest.TestCase):
             payments_per_year=payments_per_year,
             compound_frequency=compound_frequency
         )
-        schedule = list(amort['schedule'])
+        schedule = amort['schedule']
         self.assertEqual(D('1032.80'), amort['total_payments'])
         self.assertEqual(D('32.80'), amort['total_interest'])
         self.assertEqual(loan_term, len(schedule))
@@ -34,7 +34,7 @@ class TestAmortization(unittest.TestCase):
             payments_per_year=payments_per_year,
             compound_frequency=compound_frequency
         )
-        schedule = list(amort['schedule'])
+        schedule = amort['schedule']
         self.assertEqual(D('1037.97'), amort['total_payments'])
         self.assertEqual(D('37.97'), amort['total_interest'])
         self.assertEqual(loan_term, len(schedule))
@@ -51,7 +51,7 @@ class TestAmortization(unittest.TestCase):
             payments_per_year=payments_per_year,
             compound_frequency=compound_frequency
         )
-        schedule = list(amort['schedule'])
+        schedule = amort['schedule']
         self.assertEqual(D('1000'), amort['total_payments'])
         self.assertEqual(D('0'), amort['total_interest'])
         self.assertEqual(12, len(schedule))
@@ -68,7 +68,7 @@ class TestAmortization(unittest.TestCase):
             payments_per_year=payments_per_year,
             compound_frequency=compound_frequency
         )
-        schedule = list(amort['schedule'])
+        schedule = amort['schedule']
         # print(amort)
         # for installment in schedule:
         #     print(installment)
@@ -90,7 +90,7 @@ class TestAmortization(unittest.TestCase):
             compound_frequency=compound_frequency,
             interest_only_periods=interest_only_periods
         )
-        schedule = list(amort['schedule'])
+        schedule = amort['schedule']
         # print(amort)
         # for installment in schedule:
         #     print(installment)

@@ -13,3 +13,6 @@ from src.models.report_assembly import ReportAssembly
 from src.models.report_entity import ReportEntity
 from src.models.report_output import ReportOutput
 from src.models.report_output_item import ReportOutputItem
+from src.models.loan_data import LoanData
+from src.models.amortization_output import AmortizationOutput
+from src.models.amortization_schedule import AmortizationSchedule

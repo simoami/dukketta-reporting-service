@@ -103,6 +103,8 @@ paths:
           properties:
             flow:
               "$ref": "#/definitions/FlowInput"
+            project:
+              "$ref": "#/definitions/ProjectInput"
         description: Flow data with pricing, forecast and seasonality
         x-examples:
           application/json:
@@ -305,6 +307,8 @@ paths:
               default: 0
             flow:
               "$ref": "#/definitions/FlowInput"
+            project:
+              "$ref": "#/definitions/ProjectInput"
         x-examples:
           application/json:
             flow:
@@ -504,6 +508,8 @@ paths:
           properties:
             flow:
               "$ref": "#/definitions/FlowInput"
+            project:
+              "$ref": "#/definitions/ProjectInput"
         description: Flow data with pricing, forecast and seasonality
         x-examples:
           application/json:
@@ -617,6 +623,30 @@ paths:
                     - 99999.99
                     - 0
                     - 0
+  "/reporting/amortizationSchedule":
+    post:
+      responses:
+        '200':
+          description: ''
+          schema:
+            allOf:
+            - "$ref": "#/definitions/AmortizationOutput"
+            - "$ref": "#/definitions/CommonResponse"
+      summary: Get Loan amortization schedule
+      operationId: app.api.get_loan_amortization_schedule_by_form
+      tags:
+      - reporting
+      consumes:
+      - application/json
+      produces:
+      - application/json
+      description: Calculate loan amortization and generate payment schedule
+      parameters:
+        - in: body
+          name: body
+          schema:
+            "$ref": "#/definitions/LoanData"
+
 definitions:
   ReportOutput:
     title: ReportOutput
@@ -626,6 +656,10 @@ definitions:
         type: array
         items:
           "$ref": "#/definitions/ReportOutput"
+      dataLabels:
+        type: array
+        items:
+          type: string
       date:
         type: string
         format: date-time
@@ -658,7 +692,7 @@ definitions:
       items:
         type: array
         items:
-          - "$ref": "#/definitions/ReportOutputItem"
+        - "$ref": "#/definitions/ReportOutputItem"
       collapsible:
         type: boolean
         default: false
@@ -846,6 +880,8 @@ definitions:
         format: float
         items:
           type: number
+      loanData:
+        "$ref": "#/definitions/LoanData"
   ReportEntity:
     type: object
     title: ReportEntity
@@ -898,3 +934,55 @@ definitions:
     required:
     - id
     - type
+  LoanData:
+    type: object
+    title: LoanData
+    properties:
+      LoanType:
+        type: string
+      LoanAmount:
+        type: number
+      LoanTerm:
+        type: integer
+      InterestRate:
+        type: number
+      PaymentsPerYear:
+        type: number
+      CompoundFrequency:
+        type: number
+      ExtraPayment:
+        type: number
+      FinalAmount:
+        type: number
+      InterestOnlyPeriods:
+        type: integer
+  AmortizationOutput:
+    type: object
+    title: AmortizationOutput
+    properties:
+      periodInterestRate:
+        type: number
+      monthlyInterestRate:
+        type: number
+      totalPayments:
+        type: number
+      totalInterest:
+        type: number
+      schedule:
+        type: array
+        items:
+          "$ref": "#/definitions/InstallmentSchedule"
+  InstallmentSchedule:
+    type: object
+    title: InstallmentSchedule
+    properties:
+      monthlyInstallment:
+        type: number
+      principal:
+        type: number
+      interest:
+        type: number
+      interestAccrued:
+        type: number
+      balance:
+        type: number

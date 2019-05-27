@@ -2,7 +2,8 @@ from aiohttp import web
 from aiohttp.web import Response, json_response
 
 from src.services.flow_service import FlowService
-from src.models import InputProjectContainer, InputFlowContainer, CommonResponse
+from src.services.amortization import generate_payment_schedule
+from src.models import InputProjectContainer, InputFlowContainer, LoanData, CommonResponse
 
 
 class Api:
@@ -52,6 +53,21 @@ class Api:
         project_container = InputProjectContainer.from_dict(body)
         report = self._flow_service.build_project_bs_report(project_container, period)
         return self.wrap_response({'report': report.to_dict()})
+
+    async def get_loan_amortization_schedule_by_form(self, body: dict) -> Response:
+        loan_data = LoanData.from_dict(body)
+        amort = generate_payment_schedule(
+            amount=loan_data.loan_amount,
+            loan_term=loan_data.loan_term,
+            rate=loan_data.interest_rate,
+            payments_per_year=loan_data.payments_per_year,
+            compound_frequency=loan_data.compound_frequency,
+            extra_payment=loan_data.extra_payment,
+            final_amount=loan_data.final_amount,
+            interest_only_periods=loan_data.interest_only_periods
+        )
+        print(amort.to_dict())
+        return self.wrap_response({'data': amort.to_dict()})
 
     @staticmethod
     def wrap_response(response: dict):

@@ -1,9 +1,7 @@
 from time import time
 from math import ceil
-
 from src.utils.common import find_by_id, parse_ymd
 from src.utils.flow_utils import \
-    useful_len, \
     fix_length, \
     aggregate_to_yearly, \
     aggregate_to_quarterly, \
@@ -18,8 +16,9 @@ from src.utils.flow_utils import \
     get_flow_total
 from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, \
     ReportOutputItem, ReportFlow, Flow, FlowPricing
-from src.utils import amortization
+from src.services.amortization import generate_payment_schedule
 from src.services.cache_service import CacheService
+from utils.flow_utils import get_flow_report_labels
 
 
 class PLService:
@@ -301,8 +300,8 @@ class PLService:
 
         min_years = flow_container.min_years
         years_to_forecast = max(min_years, get_forecast_length(flow) + ceil(offset / 12) + ceil(abs(aggregate_offset) / 12))
-
         zero_total = zero_list(period, years_to_forecast)
+        data_labels = get_flow_report_labels(flow_container, period, len(zero_total))
 
         # 1. initialize the report components (categories and subcategories and zero totals)
 
@@ -408,7 +407,7 @@ class PLService:
 
         if flow.type == 'loan':
             loan_data = flow.loan_data
-            amort = amortization.generate_payment_schedule(
+            amort = generate_payment_schedule(
                 amount=loan_data.loan_amount,
                 loan_term=loan_data.loan_term,
                 rate=loan_data.interest_rate,
@@ -418,7 +417,6 @@ class PLService:
                 final_amount=loan_data.final_amount,
                 interest_only_periods=loan_data.interest_only_periods
             )
-            schedule = list(amort['schedule'])
             # schedule [0: monthly_installment, 1: principal, 2: interest, 3: interest_accrued, 4: balance]
             loan_flow = Flow(
                 id=flow.id,
@@ -454,9 +452,9 @@ class PLService:
                 start_period=flow.start_period,
                 asset_useful_life=flow.asset_useful_life,
                 pricing=FlowPricing(
-                    [float(x[0] - x[1]) for x in schedule],
-                    [float(x[2]) for x in schedule],
-                    [float(x[0] - x[1]) for x in schedule],
+                    [float(x.monthly_installment - x.principal) for x in amort.schedule],
+                    [float(x.interest) for x in amort.schedule],
+                    [float(x.monthly_installment - x.principal) for x in amort.schedule],
                 ),
                 forecast=flow.forecast,
                 seasonality=[100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -478,9 +476,9 @@ class PLService:
                 start_period=flow.start_period,
                 asset_useful_life=flow.asset_useful_life,
                 pricing=FlowPricing(
-                    [float(x[1]) for x in schedule],
-                    [float(x[1]) for x in schedule],
-                    [float(x[1]) for x in schedule]
+                    [float(x.principal) for x in amort.schedule],
+                    [float(x.principal) for x in amort.schedule],
+                    [float(x.principal) for x in amort.schedule]
                 ),
                 forecast=flow.forecast,
                 seasonality=[100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -516,6 +514,7 @@ class PLService:
                 dividends,
                 group_total_retained_earnings
             ],
+            data_labels=data_labels,
             duration=round((time()-start)*1000)
         )
 

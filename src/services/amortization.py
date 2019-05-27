@@ -2,7 +2,8 @@ from decimal import Decimal as D, ROUND_CEILING
 from src.utils.common import dollar, decimal_round
 
 import logging
-from collections import namedtuple
+from src.models.amortization_output import AmortizationOutput
+from src.models.amortization_schedule import AmortizationSchedule
 
 MONTHS_IN_YEAR = D('12')
 UNIT_PRECISION = 4
@@ -17,15 +18,6 @@ _when_to_num = {'end': 0, 'begin': 1,
                 'beginning': 1,
                 'start': 1,
                 'finish': 0}
-
-Installment = namedtuple('Installment', (
-        'monthly_installment',
-        'principal',
-        'interest',
-        'interest_accrued',
-        'balance',
-    )
-)
 
 
 def pmt(rate, nper, pv, fv=0, when='end'):
@@ -104,18 +96,19 @@ def generate_payment_schedule(
         interest_only_periods: int = 0,
         final_amount=0,
         when='end'
-    ):
+    ) -> AmortizationOutput:
     # loanTermInMonths = loan_term * MONTHS_IN_YEAR
+    rate_value = D(str(rate)) / 100
     adjusted_payments_per_year = get_adjusted_payments_per_year(D(str(payments_per_year)), D(str(loan_term - interest_only_periods)))
     nper = decimal_round(D(str(loan_term - interest_only_periods)) / MONTHS_IN_YEAR * adjusted_payments_per_year, round=ROUND_CEILING, precision=0)
-    effective_rate = get_effective_rate(D(str(rate)), adjusted_payments_per_year, D(str(compound_frequency)))
+    effective_rate = get_effective_rate(rate_value, adjusted_payments_per_year, D(str(compound_frequency)))
     payment = get_periodic_payment(
         effective_rate,
         D(str(amount)),
         nper,
         when
     )
-    monthly_rate = get_effective_rate(D(str(rate)), MONTHS_IN_YEAR, D(str(compound_frequency)))
+    monthly_rate = get_effective_rate(rate_value, MONTHS_IN_YEAR, D(str(compound_frequency)))
 
     # Totals
     total_payments = payment * nper + interest_only_periods * amount * monthly_rate
@@ -125,14 +118,13 @@ def generate_payment_schedule(
         amount, monthly_rate, payment, total_interest, total_payments))
 
     # rate = Decimal(str(rate)).quantize(Decimal('.000001'))
-
-    return {
-        'period_interest_rate': decimal_round(effective_rate, precision=PERCENT_PRECISION),
-        'monthly_interest_rate': decimal_round(monthly_rate, precision=PERCENT_PRECISION),
-        'total_payments': dollar(total_payments),
-        'total_interest': dollar(total_interest),
-        'schedule': _generate_payment_schedule(loan_term, amount, extra_payment, adjusted_payments_per_year, monthly_rate, payment, interest_only_periods)
-    }
+    return AmortizationOutput(
+        period_interest_rate=decimal_round(effective_rate, precision=PERCENT_PRECISION),
+        monthly_interest_rate=decimal_round(monthly_rate, precision=PERCENT_PRECISION),
+        total_payments=dollar(total_payments),
+        total_interest=dollar(total_interest),
+        schedule=list(_generate_payment_schedule(loan_term, amount, extra_payment, adjusted_payments_per_year, monthly_rate, payment, interest_only_periods))
+    )
 
 
 # Internal Methods
@@ -165,24 +157,24 @@ def _generate_payment_schedule(
         interest_raw = balance * monthly_rate
         interest = interest_raw  # dollar(interest_raw, round=ROUND_HALF_UP)
         if principal_period <= 0:
-            yield Installment(
-                decimal_round(interest, precision=UNIT_PRECISION),  # monthly_installment
-                D('0'),  # principal
-                decimal_round(interest, precision=UNIT_PRECISION), # interest
-                D('0'),  # interest_accrued
-                decimal_round(balance)  # balance
+            yield AmortizationSchedule(
+                monthly_installment=decimal_round(interest, precision=UNIT_PRECISION),
+                principal=D('0'),
+                interest=decimal_round(interest, precision=UNIT_PRECISION),
+                interest_accrued=D('0'),
+                balance=decimal_round(balance)
             )
             continue
         interest_accrued += interest
         monthly_installment = payment if apply_payment else D('0')
         balance += interest
         if last_period:
-            yield Installment(
-                decimal_round(balance, precision=UNIT_PRECISION),
-                decimal_round(balance - interest_accrued, precision=UNIT_PRECISION),
-                decimal_round(interest, precision=UNIT_PRECISION),
-                decimal_round(interest_accrued, precision=UNIT_PRECISION),
-                D('0')
+            yield AmortizationSchedule(
+                monthly_installment=decimal_round(balance, precision=UNIT_PRECISION),
+                principal=decimal_round(balance - interest_accrued, precision=UNIT_PRECISION),
+                interest=decimal_round(interest, precision=UNIT_PRECISION),
+                interest_accrued=decimal_round(interest_accrued, precision=UNIT_PRECISION),
+                balance=D('0')
             )
             break
         # dollar(monthly_installment - interest_accrued, round=ROUND_HALF_UP) if apply_payment else D('0')
@@ -192,12 +184,12 @@ def _generate_payment_schedule(
         if apply_payment:
             balance -= interest_accrued
 
-        yield Installment(
-            decimal_round(monthly_installment, precision=UNIT_PRECISION),
-            decimal_round(principal, precision=UNIT_PRECISION),
-            decimal_round(interest, precision=UNIT_PRECISION),
-            decimal_round(interest_accrued, precision=UNIT_PRECISION),
-            decimal_round(balance)
+        yield AmortizationSchedule(
+            monthly_installment=decimal_round(monthly_installment, precision=UNIT_PRECISION),
+            principal=decimal_round(principal, precision=UNIT_PRECISION),
+            interest=decimal_round(interest, precision=UNIT_PRECISION),
+            interest_accrued=decimal_round(interest_accrued, precision=UNIT_PRECISION),
+            balance=decimal_round(balance)
         )
         if apply_payment:
             interest_accrued = D('0')

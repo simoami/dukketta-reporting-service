@@ -2,6 +2,7 @@ from distutils.util import strtobool
 from datetime import datetime
 from hashlib import md5
 import decimal
+from dateutil.relativedelta import relativedelta
 
 MONTHS_IN_YEAR = 12
 
@@ -56,3 +57,54 @@ def dollar(f, round=decimal.ROUND_CEILING, precision=2):
     """
     return decimal_round(f, round, precision)
 
+
+def get_fiscal_quarter(date: datetime.date, fiscal_start_month: int = 1):
+    qs = [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4]
+    quarter_ranges = [0, 3, 6, 9]
+    fiscal_quarter = qs[(date.month + 12 - fiscal_start_month) % 12]
+    first_month = (quarter_ranges[fiscal_quarter - 1] + fiscal_start_month + 11) % 12
+    last_month = (first_month + 2) % 12
+    return {
+        'quarter': fiscal_quarter,
+        'first_month': first_month,
+        'last_month': last_month
+    }
+
+
+def get_fiscal_year(date: datetime.date, fiscal_start_month: int = 1):
+    is_fiscal = fiscal_start_month > 1
+    fiscal_date = datetime(date.year, fiscal_start_month, 1)
+    return date.year + (0 if not is_fiscal or date < fiscal_date else 1)
+
+
+def get_period_label(project_start_date: datetime.date, period='yearly', period_index: int = 0, fiscal_start_month: int = 1):
+    if project_start_date is None:
+        # set to january 1st of current year
+        project_start_date = datetime.utcnow().replace(microsecond=0)
+        project_start_date = datetime(project_start_date.year, 1, 1)
+
+    is_fiscal = fiscal_start_month > 1
+    months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    if period == 'monthly' or period.isdigit():
+        years = max(0, int(period) - 1) if period.isdigit() else 0
+        date = project_start_date + relativedelta(months=period_index, years=years)
+        fiscal_year = get_fiscal_year(date, fiscal_start_month)
+        if is_fiscal:
+            return '%s %d FY' % (months[date.month - 1], fiscal_year)
+        return '%s %d' % (months[date.month - 1], fiscal_year)
+
+    elif period == 'quarterly':
+        date = project_start_date + relativedelta(months=period_index * 3)
+        fiscal_year = get_fiscal_year(date, fiscal_start_month)
+        fiscal_quarter = get_fiscal_quarter(date, fiscal_start_month)
+        # return `${months[fiscalQuarter.firstMonth]}-${months[fiscalQuarter.lastMonth]} ${fiscalYear}`
+        if is_fiscal:
+            return 'Q%d %d FY' % (fiscal_quarter['quarter'], fiscal_year)
+        return 'Q%d %d' % (fiscal_quarter['quarter'], fiscal_year)
+
+    else:
+        date = project_start_date + relativedelta(years=period_index)
+        fiscal_year = get_fiscal_year(date, fiscal_start_month)
+        if is_fiscal:
+            return 'FY%d' % fiscal_year
+        return '%d' % fiscal_year

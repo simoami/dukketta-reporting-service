@@ -1,8 +1,13 @@
 from itertools import accumulate
 from typing import Sequence, Iterable, List, Union
 from math import ceil
+
+from dateutil.relativedelta import relativedelta
+
+from models import InputFlowContainer
 from src.utils.common import element, find_by_id
-from src.models import Flow, ReportEntity, ReportAssembly, InputFlowContainer
+from src.models import Flow, ReportEntity, ReportAssembly
+from utils.common import parse_ymd, get_period_label
 
 Number = Union[float, int]
 
@@ -196,6 +201,9 @@ def get_forecast_length(flow: Flow):
         # years_to_forecast = max(years_to_forecast, flow.asset_useful_life)
     return years_to_forecast + ceil(residual_months / 12)
 
+def get_period_count(flow_container: InputFlowContainer):
+    return  get_forecast_length(flow_container.flow)
+
 
 def prune_pricing(flow: Flow, pricing: Sequence[float]):
     # reduce arrays to non-zero values
@@ -255,3 +263,17 @@ def get_flow_total(flow: Flow, pricing: Sequence[float], min_years: int):
                 total = total[:offset] + [(total[ind + offset] if (ind + offset) < total_length else 0) + x * qty * allocation / 100 for ind, x in enumerate(pricing_with_growth)]
 
         return total
+
+
+def get_flow_report_labels(flow_container: InputFlowContainer, period: str, size: int):
+
+    flow = flow_container.flow
+    project = flow_container.project
+
+    flow_offset = flow.start_period or 0
+    fiscal_offset = project.fiscal_start_month - 1 if project is not None else 0
+    start_date = (parse_ymd(project.start_period) + relativedelta(months=flow_offset)) if project else None
+
+    return [get_period_label(start_date, period=period, period_index=i, fiscal_start_month=fiscal_offset + 1) for
+                   i in range(0, size)]
+

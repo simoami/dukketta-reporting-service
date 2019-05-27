@@ -189,6 +189,8 @@ class BaseModel(object):
                     lambda x: x.to_dict() if hasattr(x, "to_dict") else x,
                     value
                 ))
+            elif isinstance(value, decimal.Decimal):
+                result[attr_name] = float(value)
             elif hasattr(value, "to_dict"):
                 result[attr_name] = value.to_dict()
             elif isinstance(value, dict):

@@ -8,6 +8,7 @@ class ReportOutput(BaseModel):
 
     swagger_types = {
         'data': List[ReportOutputItem],
+        'data_labels': List[str],
         'date': str,
         'duration': int,
         'name': str
@@ -15,13 +16,15 @@ class ReportOutput(BaseModel):
 
     attribute_map = {
         'data': 'data',
+        'data_labels': 'dataLabels',
         'date': 'date',
         'duration': 'duration',
         'name': 'name'
     }
 
-    def __init__(self, data: List[ReportOutputItem]=None, date=None, duration=0, name=None):  # noqa: E501
+    def __init__(self, data: List[ReportOutputItem]=None, date=None, data_labels=[], duration=0, name=None):  # noqa: E501
         self._data = data
+        self._data_labels = data_labels
         self._date = date if date else datetime.datetime.utcnow().replace(microsecond=0).isoformat()
         self._duration = duration
         self._name = name
@@ -45,6 +48,26 @@ class ReportOutput(BaseModel):
         :type data: List[ReportOutputItem]
         """
         self._data = data
+
+    @property
+    def data_labels(self) -> List[str]:
+        """Gets the report data_labels of this ReportOutput.
+
+
+        :return: The report data_labels of this ReportOutput.
+        :rtype: List[str]
+        """
+        return self._data_labels
+
+    @data_labels.setter
+    def data_labels(self, data_labels: List[str]):
+        """Sets the report data_labels of this ReportOutput.
+
+
+        :param data_labels: The report data_labels of this ReportOutput.
+        :type data_labels: List[str]
+        """
+        self._data_labels = data_labels
 
     @property
     def date(self) -> str:
