@@ -97,7 +97,17 @@ def generate_payment_schedule(
         final_amount=0,
         when='end'
     ) -> AmortizationOutput:
-    # loanTermInMonths = loan_term * MONTHS_IN_YEAR
+
+    if amount == 0 or loan_term < 1 or payments_per_year == 0 or compound_frequency == 0:
+        return AmortizationOutput(
+            period_interest_rate=0,
+            monthly_interest_rate=0,
+            total_payments=0,
+            total_interest=0,
+            period_payment=0,
+            schedule=[]
+        )
+
     rate_value = D(str(rate)) / 100
     adjusted_payments_per_year = get_adjusted_payments_per_year(D(str(payments_per_year)), D(str(loan_term - interest_only_periods)))
     nper = decimal_round(D(str(loan_term - interest_only_periods)) / MONTHS_IN_YEAR * adjusted_payments_per_year, round=ROUND_CEILING, precision=0)
@@ -123,6 +133,7 @@ def generate_payment_schedule(
         monthly_interest_rate=decimal_round(monthly_rate, precision=PERCENT_PRECISION),
         total_payments=dollar(total_payments),
         total_interest=dollar(total_interest),
+        period_payment=payment,
         schedule=list(_generate_payment_schedule(loan_term, amount, extra_payment, adjusted_payments_per_year, monthly_rate, payment, interest_only_periods))
     )
 
