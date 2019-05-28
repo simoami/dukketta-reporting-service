@@ -66,7 +66,6 @@ class Api:
             final_amount=loan_data.final_amount,
             interest_only_periods=loan_data.interest_only_periods
         )
-        print(amort.to_dict())
         return self.wrap_response({'data': amort.to_dict()})
 
     @staticmethod
