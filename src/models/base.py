@@ -109,8 +109,9 @@ def deserialize_datetime(string):
 def deserialize_decimal(value):
     try:
         return decimal.Decimal(str(value))
-    except ImportError:
-        return value
+    except (ImportError, decimal.InvalidOperation):
+        return decimal.Decimal(0)  # value
+
 
 def deserialize_model(data, klass):
     """Deserializes list or dict to model.
