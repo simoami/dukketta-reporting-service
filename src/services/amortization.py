@@ -180,7 +180,10 @@ def _generate_payment_schedule(
         interest_accrued += interest
         monthly_installment = payment if apply_payment else D('0')
         balance += interest
-        if last_period:
+        # dollar(monthly_installment - interest_accrued, round=ROUND_HALF_UP) if apply_payment else D('0')
+        principal = monthly_installment - interest_accrued if apply_payment else D('0')
+        # principal = monthly_installment - interest
+        if last_period or balance <= principal or (apply_payment and balance <= (principal + interest_accrued)):
             yield AmortizationSchedule(
                 monthly_installment=decimal_round(balance, precision=UNIT_PRECISION),
                 principal=decimal_round(balance - interest_accrued, precision=UNIT_PRECISION),
@@ -189,9 +192,6 @@ def _generate_payment_schedule(
                 balance=D('0')
             )
             break
-        # dollar(monthly_installment - interest_accrued, round=ROUND_HALF_UP) if apply_payment else D('0')
-        principal = monthly_installment - interest_accrued if apply_payment else D('0')
-        # principal = monthly_installment - interest
         balance -= principal
         if apply_payment:
             balance -= interest_accrued
