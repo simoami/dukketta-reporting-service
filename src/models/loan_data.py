@@ -13,7 +13,7 @@ class LoanData(BaseModel):
         'compound_frequency': Decimal,
         'extra_payment': Decimal,
         'final_amount': Decimal,
-        'interest_only_periods': int,
+        'interest_only_period': int,
     }
     attribute_map = {
         'loan_type': 'loanType',
@@ -24,7 +24,7 @@ class LoanData(BaseModel):
         'compound_frequency': 'compoundFrequency',
         'extra_payment': 'extraPayment',
         'final_amount': 'finalAmount',
-        'interest_only_periods': 'interestOnlyPeriods'
+        'interest_only_period': 'interestOnlyPeriod'
     }
 
     def __init__(self, loan_type=None, loan_amount=None, loan_term=None, interest_rate=None, payments_per_year=None,

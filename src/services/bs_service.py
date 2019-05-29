@@ -463,7 +463,7 @@ class BSService:
                 compound_frequency=loan_data.compound_frequency,
                 extra_payment=loan_data.extra_payment,
                 final_amount=loan_data.final_amount,
-                interest_only_periods=loan_data.interest_only_periods
+                interest_only_period=loan_data.interest_only_period
             )
             # schedule [0: monthly_installment, 1: principal, 2: interest, 3: interest_accrued, 4: balance]
             loan_flow = Flow(

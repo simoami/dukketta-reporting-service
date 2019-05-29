@@ -82,23 +82,26 @@ def get_periodic_payment(
 
 
 def get_adjusted_payments_per_year(payments_per_year, loan_term):
-    minimum_payments_per_year = MONTHS_IN_YEAR / loan_term
+    minimum_payments_per_year = MONTHS_IN_YEAR / loan_term if loan_term > 0 else 0
     return max(minimum_payments_per_year, payments_per_year)
 
 
 def generate_payment_schedule(
-        amount,
+        amount: D,
         loan_term: int,  # in months
-        rate,
-        payments_per_year,
-        compound_frequency,
-        extra_payment=D('0'),
-        interest_only_periods: int = 0,
-        final_amount=0,
+        rate: D,
+        payments_per_year: D,
+        compound_frequency: D,
+        extra_payment: D = 0,
+        interest_only_period: int = 0,
+        final_amount: D =0,
         when='end'
     ) -> AmortizationOutput:
 
-    if amount == 0 or loan_term < 1 or payments_per_year == 0 or compound_frequency == 0:
+    rate_value = D(str(rate)) / 100
+    adjusted_payments_per_year = get_adjusted_payments_per_year(payments_per_year, loan_term - interest_only_period)
+
+    if amount == 0 or loan_term < 1 or payments_per_year < 1 or compound_frequency < 1 or float(rate) > 100 or interest_only_period >= loan_term:
         return AmortizationOutput(
             period_interest_rate=0,
             monthly_interest_rate=0,
@@ -108,20 +111,18 @@ def generate_payment_schedule(
             schedule=[]
         )
 
-    rate_value = D(str(rate)) / 100
-    adjusted_payments_per_year = get_adjusted_payments_per_year(D(str(payments_per_year)), D(str(loan_term - interest_only_periods)))
-    nper = decimal_round(D(str(loan_term - interest_only_periods)) / MONTHS_IN_YEAR * adjusted_payments_per_year, round=ROUND_CEILING, precision=0)
-    effective_rate = get_effective_rate(rate_value, adjusted_payments_per_year, D(str(compound_frequency)))
+    nper = decimal_round((loan_term - interest_only_period) / MONTHS_IN_YEAR * adjusted_payments_per_year, round=ROUND_CEILING, precision=0)
+    effective_rate = get_effective_rate(rate_value, adjusted_payments_per_year, compound_frequency)
     payment = get_periodic_payment(
         effective_rate,
-        D(str(amount)),
+        amount,
         nper,
         when
     )
-    monthly_rate = get_effective_rate(rate_value, MONTHS_IN_YEAR, D(str(compound_frequency)))
+    monthly_rate = get_effective_rate(rate_value, MONTHS_IN_YEAR, compound_frequency)
 
     # Totals
-    total_payments = payment * nper + interest_only_periods * amount * monthly_rate
+    total_payments = payment * nper + interest_only_period * amount * monthly_rate
     total_interest = total_payments - amount
 
     log.info('amount: {0:,.2f}\tmonthly rate: {1:.2f}\tperiodic payment: {2:.2f}\ttotal interest: {3:.2f}\ttotal_payments: {4:.2f}'.format(
@@ -134,7 +135,7 @@ def generate_payment_schedule(
         total_payments=dollar(total_payments),
         total_interest=dollar(total_interest),
         period_payment=payment,
-        schedule=list(_generate_payment_schedule(loan_term, amount, extra_payment, adjusted_payments_per_year, monthly_rate, payment, interest_only_periods))
+        schedule=list(_generate_payment_schedule(loan_term, amount, extra_payment, adjusted_payments_per_year, monthly_rate, payment, interest_only_period))
     )
 
 
@@ -154,7 +155,7 @@ def _generate_payment_schedule(
         payments_per_year,
         monthly_rate,
         base_payment,
-        interest_only_periods: int = 0
+        interest_only_period: int = 0
 ):
     interest_accrued = D('0')
     balance = amount
@@ -162,7 +163,7 @@ def _generate_payment_schedule(
     # _loan_paid_indicator = Decimal('0.00')
     # while balance >= _loan_paid_indicator:
     for i in range(1, loan_term_months + 1):
-        principal_period = i - interest_only_periods
+        principal_period = i - interest_only_period
         apply_payment = principal_period % (12 / payments_per_year) == 0
         last_period = i == loan_term_months
         interest_raw = balance * monthly_rate

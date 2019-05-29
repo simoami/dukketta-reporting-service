@@ -64,7 +64,7 @@ class Api:
             compound_frequency=loan_data.compound_frequency,
             extra_payment=loan_data.extra_payment,
             final_amount=loan_data.final_amount,
-            interest_only_periods=loan_data.interest_only_periods
+            interest_only_period=loan_data.interest_only_period
         )
         return self.wrap_response({'data': amort.to_dict()})
 

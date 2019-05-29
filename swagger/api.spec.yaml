@@ -954,7 +954,7 @@ definitions:
         type: number
       FinalAmount:
         type: number
-      InterestOnlyPeriods:
+      InterestOnlyPeriod:
         type: integer
   AmortizationOutput:
     type: object
