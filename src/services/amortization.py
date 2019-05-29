@@ -163,25 +163,15 @@ def _generate_payment_schedule(
     # _loan_paid_indicator = Decimal('0.00')
     # while balance >= _loan_paid_indicator:
     for i in range(1, loan_term_months + 1):
-        principal_period = i - interest_only_period
-        apply_payment = principal_period % (12 / payments_per_year) == 0
+        apply_payment = i % (12 / payments_per_year) == 0
         last_period = i == loan_term_months
         interest_raw = balance * monthly_rate
         interest = interest_raw  # dollar(interest_raw, round=ROUND_HALF_UP)
-        if principal_period <= 0:
-            yield AmortizationSchedule(
-                monthly_installment=decimal_round(interest, precision=UNIT_PRECISION),
-                principal=D('0'),
-                interest=decimal_round(interest, precision=UNIT_PRECISION),
-                interest_accrued=D('0'),
-                balance=decimal_round(balance)
-            )
-            continue
         interest_accrued += interest
         monthly_installment = payment if apply_payment else D('0')
         balance += interest
         # dollar(monthly_installment - interest_accrued, round=ROUND_HALF_UP) if apply_payment else D('0')
-        principal = monthly_installment - interest_accrued if apply_payment else D('0')
+        principal = monthly_installment - interest_accrued if apply_payment and i > interest_only_period else D('0')
         # principal = monthly_installment - interest
         if last_period or balance <= principal or (apply_payment and balance <= (principal + interest_accrued)):
             yield AmortizationSchedule(
@@ -192,6 +182,7 @@ def _generate_payment_schedule(
                 balance=D('0')
             )
             break
+
         balance -= principal
         if apply_payment:
             balance -= interest_accrued
