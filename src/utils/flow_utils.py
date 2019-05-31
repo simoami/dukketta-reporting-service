@@ -235,9 +235,8 @@ def find_create_assembly_tree(category, flow: Flow, total: list):
     return assembly
 
 
-def get_flow_total(flow: Flow, pricing: Sequence[float], min_years: int):
+def get_flow_total(flow: Flow, pricing: Sequence[float], years_to_forecast: int):
 
-        years_to_forecast = max(min_years, get_forecast_length(flow))
         trimmed_forecast_price = flow.forecast.price[:useful_len(flow.forecast.price)]
         # add [0] after trimming list of non-zeros for residual of last year
         trimmed_forecast_quantity = flow.forecast.quantity[:useful_len(flow.forecast.quantity)]

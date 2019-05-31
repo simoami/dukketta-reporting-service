@@ -281,38 +281,38 @@ class BSService:
                 unit_accrued_expense.append(unearned - payable)
 
             # cash
-            total_cash = apply_offset(get_flow_total(flow, unit_cash, min_years), offset)
+            total_cash = apply_offset(get_flow_total(flow, unit_cash, years_to_forecast), offset)
             total_cash_cumul = cumulative_sum(total_cash)
 
             # recognition
-            total_recognition = apply_offset(get_flow_total(flow, unit_recognition, min_years), offset)
+            total_recognition = apply_offset(get_flow_total(flow, unit_recognition, years_to_forecast), offset)
 
             # retained earnings
             total_retained_earnings = cumulative_sum(total_recognition)
 
             # receivable
             unit_receivable = unit_receivable[:useful_len(unit_receivable)]
-            total_receivable = apply_offset(get_flow_total(flow, unit_receivable, min_years), offset)
+            total_receivable = apply_offset(get_flow_total(flow, unit_receivable, years_to_forecast), offset)
 
             # unearned
             unit_unearned = unit_unearned[:useful_len(unit_unearned)]
-            total_unearned = apply_offset(get_flow_total(flow, unit_unearned, min_years), offset)
+            total_unearned = apply_offset(get_flow_total(flow, unit_unearned, years_to_forecast), offset)
 
             # payable
             unit_payable = unit_payable[:useful_len(unit_payable)]
-            total_payable = apply_offset(get_flow_total(flow, unit_payable, min_years), offset)
+            total_payable = apply_offset(get_flow_total(flow, unit_payable, years_to_forecast), offset)
 
             # prepaid
             unit_prepaid = unit_prepaid[:useful_len(unit_prepaid)]
-            total_prepaid = apply_offset(get_flow_total(flow, unit_prepaid, min_years), offset)
+            total_prepaid = apply_offset(get_flow_total(flow, unit_prepaid, years_to_forecast), offset)
 
             # accrued income
             unit_accrued_income = unit_accrued_income[:useful_len(unit_accrued_income)]
-            total_accrued_income = apply_offset(get_flow_total(flow, unit_accrued_income, min_years), offset)
+            total_accrued_income = apply_offset(get_flow_total(flow, unit_accrued_income, years_to_forecast), offset)
 
             # accrued expense
             unit_accrued_expense = unit_accrued_expense[:useful_len(unit_accrued_expense)]
-            total_accrued_expense = apply_offset(get_flow_total(flow, unit_accrued_expense, min_years), offset)
+            total_accrued_expense = apply_offset(get_flow_total(flow, unit_accrued_expense, years_to_forecast), offset)
 
             # depreciation
             # depreciation_start_month = len(unit_recognition)
@@ -320,7 +320,7 @@ class BSService:
             # asset_useful_life_in_months = flow.asset_useful_life * 12
             # depreciation_per_month = (sum(unit_recognition) - salvage_value) / asset_useful_life_in_months if asset_useful_life_in_months > 0 else 0
             # unit_total_depreciation = pad([depreciation_per_month] * asset_useful_life_in_months, depreciation_start_month)
-            # total_depreciation = apply_offset(get_flow_total(flow, unit_total_depreciation, min_years), offset)
+            # total_depreciation = apply_offset(get_flow_total(flow, unit_total_depreciation, years_to_forecast), offset)
             # total_depreciation_cumul = cumulative_sum(total_depreciation)
 
             # handle total scaling to requested period
@@ -393,23 +393,23 @@ class BSService:
 
             else:
                 # payable
-                total = round_list(negate_list(total_payable), total_decimals)
                 # TODO Make adding flows with no values an option
                 if True:
                 # if useful_len(total_payable) > 0:
+                    total = round_list(negate_list(total_payable), total_decimals)
                     liabilities_subcategories['payable'].raw_total = substract_lists(liabilities_subcategories['payable'].raw_total, total_payable)
                     liabilities_subcategories['payable'].total = sum_lists(liabilities_subcategories['payable'].total, total)
                     category = find_create_assembly_tree(liabilities_subcategories['payable'], flow, total)
                     category.flows.append(
                         ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
                 # prepaid-expenses or capitalized asset
-                target_subcategory = assets_subcategories['capitalized-assets']\
-                    if flow.profit_loss_subcategory == 'depreciation' \
-                    else assets_subcategories['prepaid-expenses']
-                total = round_list(negate_list(total_prepaid), total_decimals)
                 # TODO Make adding flows with no values an option
                 if True:
                 # if useful_len(total_prepaid) > 0:
+                    target_subcategory = assets_subcategories['capitalized-assets']\
+                        if flow.profit_loss_subcategory == 'depreciation' \
+                        else assets_subcategories['prepaid-expenses']
+                    total = round_list(negate_list(total_prepaid), total_decimals)
                     target_subcategory.raw_total = substract_lists(target_subcategory.raw_total, total_prepaid)
                     target_subcategory.total = sum_lists(target_subcategory.total, total)
                     category = find_create_assembly_tree(target_subcategory, flow, total)
@@ -422,10 +422,10 @@ class BSService:
                 # assets_subcategories['accumulated-depreciation'].flows.append(
                 #     ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, assembly_id=flow.assembly_id, total=total))
                 # accrued-expense
-                total = round_list(negate_list(total_accrued_expense), total_decimals)
                 # TODO Make adding flows with no values an option
                 if True:
                 # if useful_len(total_accrued_expense) > 0:
+                    total = round_list(negate_list(total_accrued_expense), total_decimals)
                     liabilities_subcategories['accrued-expense'].raw_total = substract_lists(liabilities_subcategories['accrued-expense'].raw_total, total_accrued_expense)
                     liabilities_subcategories['accrued-expense'].total = sum_lists(liabilities_subcategories['accrued-expense'].total, total)
                     category = find_create_assembly_tree(liabilities_subcategories['accrued-expense'], flow, total)

@@ -342,7 +342,7 @@ class PLService:
             total_retained_earnings = zero_total
             if flow.balance_sheet_subcategory == 'retained-earnings':
                 unit_recognition = prune_pricing(flow, flow.pricing.recognition)
-                total_retained_earnings = apply_offset(get_flow_total(flow, unit_recognition, min_years), offset)
+                total_retained_earnings = apply_offset(get_flow_total(flow, unit_recognition, years_to_forecast), offset)
 
             # handle total scaling to requested period
             if period == 'yearly':

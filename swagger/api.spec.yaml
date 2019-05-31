@@ -880,8 +880,9 @@ definitions:
         format: float
         items:
           type: number
-      loanData:
-        "$ref": "#/definitions/LoanData"
+#      loanData:
+#        "$ref": "#/definitions/LoanData"
+
   ReportEntity:
     type: object
     title: ReportEntity

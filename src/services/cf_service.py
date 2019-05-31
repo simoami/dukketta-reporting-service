@@ -276,7 +276,7 @@ class CFService:
 
             # cash
             unit_cash = prune_pricing(flow, flow.pricing.cash)
-            total_cash = apply_offset(get_flow_total(flow, unit_cash, min_years), offset)
+            total_cash = apply_offset(get_flow_total(flow, unit_cash, years_to_forecast), offset)
 
             # handle total scaling to requested period
             if period == 'yearly':
