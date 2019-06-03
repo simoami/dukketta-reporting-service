@@ -510,7 +510,7 @@ class BSService:
                 balance_sheet_subcategory='retained-earnings',
                 profit_loss='indirect',
                 profit_loss_subcategory='interest-expense',
-                cash_flow='operating',
+                cash_flow=flow.cash_flow,
                 entity=flow.entity,
                 assembly=flow.assembly
             )

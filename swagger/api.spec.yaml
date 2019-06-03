@@ -882,6 +882,10 @@ definitions:
           type: number
 #      loanData:
 #        "$ref": "#/definitions/LoanData"
+#      loanData:
+#        nullable: true
+#        allOf:
+#          $ref: '#/definitions/LoanData'
 
   ReportEntity:
     type: object
