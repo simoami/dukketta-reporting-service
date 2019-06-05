@@ -44,7 +44,7 @@ jobs:
       - run:
           name: Add Environment variables
           command: |
-            echo 'export GOOGLE_CLUSTER_NAME="dukketta-cluster"' >> $BASH_ENV
+            echo 'export GOOGLE_CLUSTER_NAME="dukketta-cluster-1"' >> $BASH_ENV
             echo 'export GOOGLE_COMPUTE_ZONE="us-east1-b"' >> $BASH_ENV
             echo 'export GOOGLE_PROJECT_ID="wide-hexagon-233522"' >> $BASH_ENV
             echo 'export REGISTRY_URL="us.gcr.io"' >> $BASH_ENV
