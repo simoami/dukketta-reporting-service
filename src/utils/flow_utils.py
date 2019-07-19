@@ -5,7 +5,7 @@ from math import ceil
 from dateutil.relativedelta import relativedelta
 
 from src.utils.common import element, find_by_id
-from src.models import Flow, ReportEntity, ReportAssembly, InputFlowContainer
+from src.models import Flow, ReportEntity, ReportGroup, InputFlowContainer
 from src.utils.common import parse_ymd, get_period_label
 
 Number = Union[float, int]
@@ -217,7 +217,7 @@ def zero_list(period: str, years_to_forecast: int):
     return [0] * length
 
 
-def find_create_assembly_tree(category, flow: Flow, total: list):
+def find_create_group_tree(category, flow: Flow, total: list):
     entity = find_by_id(category.items, flow.entity_id)
     if entity is None:
         entity = ReportEntity(id=flow.entity_id, title=flow.entity.name if flow.entity else 'Untitled Entity', project_id=flow.project_id, total=total)
@@ -225,14 +225,14 @@ def find_create_assembly_tree(category, flow: Flow, total: list):
     else:
         entity.total = sum_lists(entity.total, total)
 
-    assembly = find_by_id(entity.items, flow.assembly_id)
-    if assembly is None:
-        assembly = ReportAssembly(id=flow.assembly_id, title=flow.assembly.name if flow.assembly else 'Untitled Assembly', entity_id=flow.entity_id, total=total)
-        entity.items.append(assembly)
+    group = find_by_id(entity.items, flow.group_id)
+    if group is None:
+        group = ReportGroup(id=flow.group_id, title=flow.group.name if flow.group else 'Untitled Group', entity_id=flow.entity_id, total=total)
+        entity.items.append(group)
     else:
-        assembly.total = sum_lists(assembly.total, total)
+        group.total = sum_lists(group.total, total)
 
-    return assembly
+    return group
 
 
 def get_flow_total(flow: Flow, pricing: Sequence[float], years_to_forecast: int):

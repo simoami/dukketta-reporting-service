@@ -3,7 +3,7 @@ from typing import List
 from src.models.report_flow import ReportFlow
 
 
-class ReportAssembly(BaseModel):
+class ReportGroup(BaseModel):
 
     swagger_types = {
         'id': str,
@@ -32,7 +32,7 @@ class ReportAssembly(BaseModel):
         self._flows = []
         self._total = []
 
-        self.type = 'assembly'
+        self.type = 'group'
         if id is not None:
             self.id = id
         if title is not None:
@@ -94,20 +94,20 @@ class ReportAssembly(BaseModel):
 
     @property
     def flows(self) -> List[ReportFlow]:
-        """Gets the flows of this ReportAssembly.  # noqa: E501
+        """Gets the flows of this ReportGroup.  # noqa: E501
 
 
-        :return: The flows of this ReportAssembly.  # noqa: E501
+        :return: The flows of this ReportGroup.  # noqa: E501
         :rtype: list[ReportOutputItem]
         """
         return self._flows
 
     @flows.setter
     def flows(self, flows: List[ReportFlow]):
-        """Sets the flows of this ReportAssembly.
+        """Sets the flows of this ReportGroup.
 
 
-        :param flows: The flows of this ReportAssembly.  # noqa: E501
+        :param flows: The flows of this ReportGroup.  # noqa: E501
         :type: list[ReportOutputItem]
         """
         self._flows = flows

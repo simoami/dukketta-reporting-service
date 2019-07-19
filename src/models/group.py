@@ -1,7 +1,7 @@
 from .base import BaseModel
 
 
-class Assembly(BaseModel):
+class Group(BaseModel):
 
     swagger_types = {
         'id': str,

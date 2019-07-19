@@ -14,7 +14,7 @@ WORKDIR /app
 COPY --from=builder /install /usr/local
 COPY . .
 
-EXPOSE 8000
+EXPOSE 8080
 
 # CMD ["gunicorn", "app:app", "-k", "gevent", "-b", "0.0.0.0:8080", "--timeout", "43200", "--worker-class", "aiohttp.worker.GunicornWebWorker", "--reload"]
 CMD ["gunicorn", "-c", "gunicorn.conf", "app:app.app"]
