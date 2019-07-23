@@ -108,7 +108,7 @@ class ReportOutputItem(BaseModel):
 
     @type.setter
     def type(self, type):
-        allowed_values = ["group", "section", "item", "total"]
+        allowed_values = ["category", "section", "item", "total"]
         if type not in allowed_values:
             raise ValueError(
                 "Invalid value for `type` ({0}), must be one of {1}"

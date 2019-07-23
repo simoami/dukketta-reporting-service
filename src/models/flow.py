@@ -2,7 +2,7 @@ from typing import List
 
 from .base import BaseModel
 from .entity import Entity
-from .assembly import Assembly
+from .group import Group
 from .loan_data import LoanData
 
 
@@ -85,7 +85,7 @@ class Flow(BaseModel):
         'type': str,
         'project_id': str,
         'entity_id': str,
-        'assembly_id': str,
+        'group_id': str,
         'start_period': int,
         'asset_useful_life': int,
         'balance_sheet': str,
@@ -97,7 +97,7 @@ class Flow(BaseModel):
         'forecast': FlowForecast,
         'seasonality': List[float],
         'entity': Entity,
-        'assembly': Assembly,
+        'group': Group,
         'loan_data': LoanData
     }
 
@@ -107,7 +107,7 @@ class Flow(BaseModel):
         'type': 'type',
         'project_id': 'projectId',
         'entity_id': 'entityId',
-        'assembly_id': 'assemblyId',
+        'group_id': 'groupId',
         'start_period': 'startPeriod',
         'asset_useful_life': 'assetUsefulLife',
         'balance_sheet': 'balanceSheet',
@@ -119,7 +119,7 @@ class Flow(BaseModel):
         'forecast': 'forecast',
         'seasonality': 'seasonality',
         'entity': 'entity',
-        'assembly': 'assembly',
+        'group': 'group',
         'loan_data': 'loanData'
     }
 
@@ -136,15 +136,15 @@ class Flow(BaseModel):
     # _forecast: FlowForecast
     # _seasonality: List[float]
 
-    def __init__(self, id=None, name=None, type=None, project_id=None, entity_id=None, assembly_id=None, start_period=None, asset_useful_life=None, pricing=None, forecast=None, seasonality=None, balance_sheet=None,
-                 balance_sheet_subcategory=None, profit_loss=None, profit_loss_subcategory=None, cash_flow=None, entity=None, assembly=None, loan_data=None):
+    def __init__(self, id=None, name=None, type=None, project_id=None, entity_id=None, group_id=None, start_period=None, asset_useful_life=None, pricing=None, forecast=None, seasonality=None, balance_sheet=None,
+                 balance_sheet_subcategory=None, profit_loss=None, profit_loss_subcategory=None, cash_flow=None, entity=None, group=None, loan_data=None):
 
         self._id = None
         self._name = None
         self._type = None
         self._project_id = None
         self._entity_id = None
-        self._assembly_id = None
+        self._group_id = None
         self._start_period = None
         self._asset_useful_life = None
         self._balance_sheet = None
@@ -158,7 +158,7 @@ class Flow(BaseModel):
         self._seasonality = []
 
         self._entity = None
-        self._assembly = None
+        self._group = None
         self._loan_data = None
 
         if id is not None:
@@ -171,8 +171,8 @@ class Flow(BaseModel):
             self.project_id = project_id
         if entity_id is not None:
             self.entity_id = entity_id
-        if assembly_id is not None:
-            self.assembly_id = assembly_id
+        if group_id is not None:
+            self.group_id = group_id
         if start_period is not None:
             self.start_period = start_period
         if asset_useful_life is not None:
@@ -195,8 +195,8 @@ class Flow(BaseModel):
             self.seasonality = seasonality
         if entity is not None:
             self.entity = entity
-        if assembly is not None:
-            self.assembly = assembly
+        if group is not None:
+            self.group = group
         if loan_data is not None:
             self._loan_data = loan_data
 
@@ -271,12 +271,12 @@ class Flow(BaseModel):
         self._entity_id = entity_id
 
     @property
-    def assembly_id(self) -> str:
-        return self._assembly_id
+    def group_id(self) -> str:
+        return self._group_id
 
-    @assembly_id.setter
-    def assembly_id(self, assembly_id: str):
-        self._assembly_id = assembly_id
+    @group_id.setter
+    def group_id(self, group_id: str):
+        self._group_id = group_id
 
     @property
     def start_period(self) -> int:
@@ -408,12 +408,12 @@ class Flow(BaseModel):
         self._entity = entity
 
     @property
-    def assembly(self):
-        return self._assembly
+    def group(self):
+        return self._group
 
-    @assembly.setter
-    def assembly(self, assembly):
-        self._assembly = assembly
+    @group.setter
+    def group(self, group):
+        self._group = group
 
     @property
     def loan_data(self) -> LoanData:

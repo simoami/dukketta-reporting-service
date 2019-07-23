@@ -1,6 +1,6 @@
 from .base import BaseModel
 from typing import List
-from src.models.report_assembly import ReportAssembly
+from src.models.report_group import ReportGroup
 
 
 class ReportEntity(BaseModel):
@@ -10,7 +10,7 @@ class ReportEntity(BaseModel):
         'title': str,
         'type': str,
         'project_id': str,
-        'items': List[ReportAssembly],
+        'items': List[ReportGroup],
         'total': List[float]
     }
 
@@ -93,7 +93,7 @@ class ReportEntity(BaseModel):
         self._project_id = project_id
 
     @property
-    def items(self) -> List[ReportAssembly]:
+    def items(self) -> List[ReportGroup]:
         """Gets the items of this ReportEntity.  # noqa: E501
 
 
@@ -103,7 +103,7 @@ class ReportEntity(BaseModel):
         return self._items
 
     @items.setter
-    def items(self, items: List[ReportAssembly]):
+    def items(self, items: List[ReportGroup]):
         """Sets the items of this ReportEntity.
 
 

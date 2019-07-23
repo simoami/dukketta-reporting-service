@@ -10,7 +10,7 @@ class ReportFlow(BaseModel):
         'type': str,
         'project_id': str,
         'entity_id': str,
-        'assembly_id': str,
+        'group_id': str,
         'total': List[float]
     }
 
@@ -20,11 +20,11 @@ class ReportFlow(BaseModel):
         'type': 'type',
         'project_id': 'projectId',
         'entity_id': 'entityId',
-        'assembly_id': 'assemblyId',
+        'group_id': 'groupId',
         'total': 'total'
     }
 
-    def __init__(self, id=None, name=None, type=None, project_id=None, entity_id=None, assembly_id=None, total=None):
+    def __init__(self, id=None, name=None, type=None, project_id=None, entity_id=None, group_id=None, total=None):
         """ReportFlow - a model defined in Swagger"""
 
         self._id = None
@@ -32,7 +32,7 @@ class ReportFlow(BaseModel):
         self._type = None
         self._project_id = None
         self._entity_id = None
-        self._assembly_id = None
+        self._group_id = None
         self._total = []
         self.discriminator = None
 
@@ -46,8 +46,8 @@ class ReportFlow(BaseModel):
             self.project_id = project_id
         if entity_id is not None:
             self.entity_id = entity_id
-        if assembly_id is not None:
-            self.assembly_id = assembly_id
+        if group_id is not None:
+            self.group_id = group_id
         if total is not None:
             self.total = total
 
@@ -137,12 +137,12 @@ class ReportFlow(BaseModel):
         self._entity_id = entity_id
 
     @property
-    def assembly_id(self):
-        return self._assembly_id
+    def group_id(self):
+        return self._group_id
 
-    @assembly_id.setter
-    def assembly_id(self, assembly_id):
-        self._assembly_id = assembly_id
+    @group_id.setter
+    def group_id(self, group_id):
+        self._group_id = group_id
 
     @property
     def total(self):

@@ -596,7 +596,7 @@ paths:
           schema:
             allOf:
             - "$ref": "#/definitions/ReportOutput"
-            - "$ref": "#/definitions/ReportOutput"
+            - "$ref": "#/definitions/CommonResponse"
           examples:
             application/json:
               txnId: '4815956715381800'
@@ -679,7 +679,7 @@ definitions:
       type:
         type: string
         enum:
-        - group
+        - category
         - section
         - total
         - item
@@ -719,7 +719,7 @@ definitions:
         type: string
       entityId:
         type: string
-      assemblyId:
+      groupId:
         type: string
       total:
         type: array
@@ -772,7 +772,7 @@ definitions:
         type: string
       entityId:
         type: string
-      assemblyId:
+      groupId:
         type: string
       assetUsefulLife:
         type: integer
@@ -905,7 +905,7 @@ definitions:
       items:
         type: array
         items:
-          "$ref": "#/definitions/ReportAssembly"
+          "$ref": "#/definitions/ReportGroup"
       total:
         type: array
         items:
@@ -913,9 +913,9 @@ definitions:
     required:
     - id
     - type
-  ReportAssembly:
+  ReportGroup:
     type: object
-    title: ReportAssembly
+    title: ReportGroup
     properties:
       id:
         type: string
@@ -923,9 +923,9 @@ definitions:
         type: string
       type:
         type: string
-        default: assembly
+        default: group
         enum:
-        - assembly
+        - group
       entityId:
         type: string
       flows:
@@ -943,23 +943,23 @@ definitions:
     type: object
     title: LoanData
     properties:
-      LoanType:
+      loanType:
         type: string
-      LoanAmount:
+      loanAmount:
         type: number
-      LoanTerm:
+      loanTerm:
         type: integer
-      InterestRate:
+      interestRate:
         type: number
-      PaymentsPerYear:
+      paymentsPerYear:
         type: number
-      CompoundFrequency:
+      compoundFrequency:
         type: number
-      ExtraPayment:
+      extraPayment:
         type: number
-      FinalAmount:
+      finalAmount:
         type: number
-      InterestOnlyPeriod:
+      interestOnlyPeriod:
         type: integer
   AmortizationOutput:
     type: object
