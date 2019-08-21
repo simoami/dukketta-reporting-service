@@ -18,7 +18,7 @@ from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, 
     ReportOutputItem, ReportFlow, Flow, FlowPricing
 from src.services.amortization import generate_payment_schedule
 from src.services.cache_service import CacheService
-from src.utils.flow_utils import get_flow_report_labels
+from src.utils.flow_utils import get_flow_report_labels, get_project_report_labels
 
 
 class PLService:
@@ -35,6 +35,10 @@ class PLService:
         offsets = [flow.start_period or 0 for flow in project_container.flows]
         years_to_forecast = [get_forecast_length(flow) + ceil(offset / 12) + ceil(((flow.start_period or 0) + aggregate_offset) / 12) for flow, offset in zip(project_container.flows, offsets)]
         years_to_forecast = ceil(max(project_container.min_years, *years_to_forecast))
+
+        # years_to_forecast = max(min_years, get_forecast_length(flow) + ceil(offset / 12) + ceil(abs(aggregate_offset) / 12)) # flow version
+        zero_total = zero_list(period, years_to_forecast)
+        data_labels = get_project_report_labels(project_container, period, len(zero_total))
 
         # 1. initialize the report components (categories and subcategories and zero totals)
 
@@ -158,108 +162,108 @@ class PLService:
 
         # crop or aggregate totals to the requested period
         if period == 'yearly':
-            len = years_to_forecast
-            operating.total = round_list(fix_length(aggregate_to_yearly(operating.total, aggregate_offset), len), 0)
+            period_length = years_to_forecast
+            operating.total = round_list(fix_length(aggregate_to_yearly(operating.total, aggregate_offset), period_length), 0)
             for category in [direct, indirect, non_operating, taxes, dividends]:
-                category.total = round_list(fix_length(aggregate_to_yearly(category.total, aggregate_offset), len), 0)
+                category.total = round_list(fix_length(aggregate_to_yearly(category.total, aggregate_offset), period_length), 0)
                 # if category.id == 'dividends':
                 #     for entity in category.items:
-                #         entity.total = round_list(fix_length(aggregate_to_yearly(entity.total, aggregate_offset), len), 0)
+                #         entity.total = round_list(fix_length(aggregate_to_yearly(entity.total, aggregate_offset), period_length), 0)
                 #         for group in entity.items:
-                #             group.total = round_list(fix_length(aggregate_to_yearly(group.total, aggregate_offset), len), 0)
+                #             group.total = round_list(fix_length(aggregate_to_yearly(group.total, aggregate_offset), period_length), 0)
                 #             for flow in group.flows:
-                #                 flow.total = round_list(fix_length(aggregate_to_yearly(flow.total, aggregate_offset), len), 0)
+                #                 flow.total = round_list(fix_length(aggregate_to_yearly(flow.total, aggregate_offset), period_length), 0)
                 # else:
                 for flow_report_subcategory in category.items:
-                    flow_report_subcategory.total = round_list(fix_length(aggregate_to_yearly(flow_report_subcategory.total, aggregate_offset), len), 0)
+                    flow_report_subcategory.total = round_list(fix_length(aggregate_to_yearly(flow_report_subcategory.total, aggregate_offset), period_length), 0)
                     for entity in flow_report_subcategory.items:
-                        entity.total = round_list(fix_length(aggregate_to_yearly(entity.total, aggregate_offset), len), 0)
+                        entity.total = round_list(fix_length(aggregate_to_yearly(entity.total, aggregate_offset), period_length), 0)
                         for group in entity.items:
-                            group.total = round_list(fix_length(aggregate_to_yearly(group.total, aggregate_offset), len), 0)
+                            group.total = round_list(fix_length(aggregate_to_yearly(group.total, aggregate_offset), period_length), 0)
                             for flow in group.flows:
-                                flow.total = round_list(fix_length(aggregate_to_yearly(flow.total, aggregate_offset), len), 0)
+                                flow.total = round_list(fix_length(aggregate_to_yearly(flow.total, aggregate_offset), period_length), 0)
 
             # aggregate group totals
             for category in [group_total_operating_profit, group_total_profit_before_taxes, group_total_net_income, group_total_retained_earnings]:
-                category.total = round_list(fix_length(aggregate_to_yearly(category.total, aggregate_offset), len), 0)
+                category.total = round_list(fix_length(aggregate_to_yearly(category.total, aggregate_offset), period_length), 0)
 
         elif period == 'quarterly':
-            len = years_to_forecast * 4
-            operating.total = round_list(fix_length(aggregate_to_quarterly(operating.total, aggregate_offset), len), 0)
+            period_length = years_to_forecast * 4
+            operating.total = round_list(fix_length(aggregate_to_quarterly(operating.total, aggregate_offset), period_length), 0)
             for category in [direct, indirect, non_operating, taxes, dividends]:
-                category.total = round_list(fix_length(aggregate_to_quarterly(category.total, aggregate_offset), len), 0)
+                category.total = round_list(fix_length(aggregate_to_quarterly(category.total, aggregate_offset), period_length), 0)
                 # if category == dividends:
                 #     for entity in category.items:
-                #         entity.total = round_list(fix_length(aggregate_to_quarterly(entity.total, aggregate_offset), len), 0)
+                #         entity.total = round_list(fix_length(aggregate_to_quarterly(entity.total, aggregate_offset), period_length), 0)
                 #         for group in entity.items:
-                #             group.total = round_list(fix_length(aggregate_to_quarterly(group.total, aggregate_offset), len), 0)
+                #             group.total = round_list(fix_length(aggregate_to_quarterly(group.total, aggregate_offset), period_length), 0)
                 #             for flow in group.flows:
-                #                 flow.total = round_list(fix_length(aggregate_to_quarterly(flow.total, aggregate_offset), len), 0)
+                #                 flow.total = round_list(fix_length(aggregate_to_quarterly(flow.total, aggregate_offset), period_length), 0)
                 # else:
                 for flow_report_subcategory in category.items:
-                    flow_report_subcategory.total = round_list(fix_length(aggregate_to_quarterly(flow_report_subcategory.total, aggregate_offset), len), 0)
+                    flow_report_subcategory.total = round_list(fix_length(aggregate_to_quarterly(flow_report_subcategory.total, aggregate_offset), period_length), 0)
                     for entity in flow_report_subcategory.items:
-                        entity.total = round_list(fix_length(aggregate_to_quarterly(entity.total, aggregate_offset), len), 0)
+                        entity.total = round_list(fix_length(aggregate_to_quarterly(entity.total, aggregate_offset), period_length), 0)
                         for group in entity.items:
-                            group.total = round_list(fix_length(aggregate_to_quarterly(group.total, aggregate_offset), len), 0)
+                            group.total = round_list(fix_length(aggregate_to_quarterly(group.total, aggregate_offset), period_length), 0)
                             for flow in group.flows:
-                                flow.total = round_list(fix_length(aggregate_to_quarterly(flow.total, aggregate_offset), len), 0)
+                                flow.total = round_list(fix_length(aggregate_to_quarterly(flow.total, aggregate_offset), period_length), 0)
             # aggregate group totals
             for category in [group_total_operating_profit, group_total_profit_before_taxes, group_total_net_income, group_total_retained_earnings]:
-                category.total = round_list(fix_length(aggregate_to_quarterly(category.total, aggregate_offset), len), 0)
+                category.total = round_list(fix_length(aggregate_to_quarterly(category.total, aggregate_offset), period_length), 0)
 
         elif period == 'monthly':
-            len = years_to_forecast * 12
-            operating.total = round_list(fix_length(operating.total, len), 0)
+            period_length = years_to_forecast * 12
+            operating.total = round_list(fix_length(operating.total, period_length), 0)
             for category in [direct, indirect, non_operating, taxes, dividends]:
-                category.total = round_list(fix_length(category.total, len), 0)
+                category.total = round_list(fix_length(category.total, period_length), 0)
                 # if category == dividends:
                 #     for entity in category.items:
-                #         entity.total = round_list(fix_length(entity.total, len), 0)
+                #         entity.total = round_list(fix_length(entity.total, period_length), 0)
                 #         for group in entity.items:
-                #             group.total = round_list(fix_length(group.total, len), 0)
+                #             group.total = round_list(fix_length(group.total, period_length), 0)
                 #             for flow in group.flows:
-                #                 flow.total = round_list(fix_length(flow.total, len), 0)
+                #                 flow.total = round_list(fix_length(flow.total, period_length), 0)
                 # else:
                 for flow_report_subcategory in category.items:
-                    flow_report_subcategory.total = round_list(fix_length(flow_report_subcategory.total, len), 0)
+                    flow_report_subcategory.total = round_list(fix_length(flow_report_subcategory.total, period_length), 0)
                     for entity in flow_report_subcategory.items:
-                        entity.total = round_list(fix_length(entity.total, len), 0)
+                        entity.total = round_list(fix_length(entity.total, period_length), 0)
                         for group in entity.items:
-                            group.total = round_list(fix_length(group.total, len), 0)
+                            group.total = round_list(fix_length(group.total, period_length), 0)
                             for flow in group.flows:
-                                flow.total = round_list(fix_length(flow.total, len), 0)
+                                flow.total = round_list(fix_length(flow.total, period_length), 0)
             # aggregate group totals
             for category in [group_total_operating_profit, group_total_profit_before_taxes, group_total_net_income, group_total_retained_earnings]:
-                category.total = round_list(fix_length(category.total, len), 0)
+                category.total = round_list(fix_length(category.total, period_length), 0)
 
         else:
             # single year / 12 month report
-            len = 12
-            start_month = (int(period)-1) * len
-            # end_month = start_month + len
-            operating.total = round_list(fix_length(operating.total[start_month:], len), 0)
+            period_length = 12
+            start_month = (int(period)-1) * period_length
+            # end_month = start_month + period_length
+            operating.total = round_list(fix_length(operating.total[start_month:], period_length), 0)
             for category in [direct, indirect, non_operating, taxes, dividends]:
-                category.total = round_list(fix_length(category.total[start_month:], len), 0)
+                category.total = round_list(fix_length(category.total[start_month:], period_length), 0)
                 # if category == dividends:
                 #     for entity in category.items:
-                #         entity.total = round_list(fix_length(entity.total[start_month:], len), 0)
+                #         entity.total = round_list(fix_length(entity.total[start_month:], period_length), 0)
                 #         for group in entity.items:
-                #             group.total = round_list(fix_length(group.total[start_month:], len), 0)
+                #             group.total = round_list(fix_length(group.total[start_month:], period_length), 0)
                 #             for flow in group.flows:
-                #                 flow.total = round_list(fix_length(flow.total[start_month:], len), 0)
+                #                 flow.total = round_list(fix_length(flow.total[start_month:], period_length), 0)
                 # else:
                 for flow_report_subcategory in category.items:
-                    flow_report_subcategory.total = round_list(fix_length(flow_report_subcategory.total[start_month:], len), 0)
+                    flow_report_subcategory.total = round_list(fix_length(flow_report_subcategory.total[start_month:], period_length), 0)
                     for entity in flow_report_subcategory.items:
-                        entity.total = round_list(fix_length(entity.total[start_month:], len), 0)
+                        entity.total = round_list(fix_length(entity.total[start_month:], period_length), 0)
                         for group in entity.items:
-                            group.total = round_list(fix_length(group.total[start_month:], len), 0)
+                            group.total = round_list(fix_length(group.total[start_month:], period_length), 0)
                             for flow in group.flows:
-                                flow.total = round_list(fix_length(flow.total[start_month:], len), 0)
+                                flow.total = round_list(fix_length(flow.total[start_month:], period_length), 0)
             # aggregate group totals
             for category in [group_total_operating_profit, group_total_profit_before_taxes, group_total_net_income, group_total_retained_earnings]:
-                category.total = round_list(fix_length(category.total[start_month:], len), 0)
+                category.total = round_list(fix_length(category.total[start_month:], period_length), 0)
 
         end = time()
 
@@ -275,6 +279,7 @@ class PLService:
                 dividends,
                 group_total_retained_earnings
             ],
+            data_labels=data_labels,
             duration=round((end-start)*1000),
             name=project_container.project.name
         )

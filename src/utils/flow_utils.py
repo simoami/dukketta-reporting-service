@@ -4,6 +4,7 @@ from math import ceil
 
 from dateutil.relativedelta import relativedelta
 
+from models import InputProjectContainer
 from src.utils.common import element, find_by_id
 from src.models import Flow, ReportEntity, ReportGroup, InputFlowContainer
 from src.utils.common import parse_ymd, get_period_label
@@ -271,6 +272,17 @@ def get_flow_report_labels(flow_container: InputFlowContainer, period: str, size
     flow_offset = flow.start_period or 0
     fiscal_offset = project.fiscal_start_month - 1 if project is not None else 0
     start_date = (parse_ymd(project.start_period) + relativedelta(months=flow_offset)) if project else None
+
+    return [get_period_label(start_date, period=period, period_index=i, fiscal_start_month=fiscal_offset + 1) for
+                   i in range(0, size)]
+
+
+def get_project_report_labels(project_container: InputProjectContainer, period: str, size: int):
+
+    project = project_container.project
+
+    fiscal_offset = project.fiscal_start_month - 1 if project is not None else 0
+    start_date = (parse_ymd(project.start_period)) if project else None
 
     return [get_period_label(start_date, period=period, period_index=i, fiscal_start_month=fiscal_offset + 1) for
                    i in range(0, size)]

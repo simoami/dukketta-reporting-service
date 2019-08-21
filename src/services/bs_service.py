@@ -23,6 +23,8 @@ from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, 
     FlowPricing
 from src.services.amortization import generate_payment_schedule
 from src.services.cache_service import CacheService
+from src.utils.flow_utils import get_flow_report_labels
+from utils.flow_utils import get_project_report_labels
 
 
 class BSService:
@@ -39,6 +41,9 @@ class BSService:
         offsets = [flow.start_period or 0 for flow in project_container.flows]
         years_to_forecast = [get_forecast_length(flow) + ceil(offset / 12) + ceil(((flow.start_period or 0) + snapshot_offset) / 12) for flow, offset in zip(project_container.flows, offsets)]
         years_to_forecast = ceil(max(project_container.min_years, *years_to_forecast))
+
+        zero_total = zero_list(period, years_to_forecast)
+        data_labels = get_project_report_labels(project_container, period, len(zero_total))
 
         # 1. initialize the report components (categories and subcategories and zero totals)
 
@@ -138,7 +143,7 @@ class BSService:
 
         # crop or aggregate totals to the requested period
         if period in {'yearly', 'quarterly', 'monthly'}:
-            len = years_to_forecast if period == 'yearly' else years_to_forecast * 4 if period == 'quarterly' else years_to_forecast * 12
+            period_length = years_to_forecast if period == 'yearly' else years_to_forecast * 4 if period == 'quarterly' else years_to_forecast * 12
             assets.total = round_list(bs_snapshot(assets.total, period, snapshot_offset), 0)
             liabilities_equity.total = round_list(bs_snapshot(liabilities_equity.total, period, snapshot_offset), 0)
             liabilities.total = round_list(bs_snapshot(liabilities.total, period, snapshot_offset), 0)
@@ -146,65 +151,65 @@ class BSService:
             for line in assets.items:
                 line.total = round_list(bs_snapshot(line.total, period, snapshot_offset), 0)
                 for entity in line.items:
-                    entity.total = fix_length(round_list(bs_snapshot(entity.total, period, snapshot_offset), 0), len)
+                    entity.total = fix_length(round_list(bs_snapshot(entity.total, period, snapshot_offset), 0), period_length)
                     for group in entity.items:
-                        group.total = fix_length(round_list(bs_snapshot(group.total, period, snapshot_offset), 0), len)
+                        group.total = fix_length(round_list(bs_snapshot(group.total, period, snapshot_offset), 0), period_length)
                         for flow in group.flows:
-                            flow.total = fix_length(round_list(bs_snapshot(flow.total, period, snapshot_offset), 0), len)
+                            flow.total = fix_length(round_list(bs_snapshot(flow.total, period, snapshot_offset), 0), period_length)
 
             for line in liabilities.items:
                 line.total = round_list(bs_snapshot(line.total, period, snapshot_offset), 0)
                 for entity in line.items:
-                    entity.total = fix_length(round_list(bs_snapshot(entity.total, period, snapshot_offset), 0), len)
+                    entity.total = fix_length(round_list(bs_snapshot(entity.total, period, snapshot_offset), 0), period_length)
                     for group in entity.items:
-                        group.total = fix_length(round_list(bs_snapshot(group.total, period, snapshot_offset), 0), len)
+                        group.total = fix_length(round_list(bs_snapshot(group.total, period, snapshot_offset), 0), period_length)
                         for flow in group.flows:
-                            flow.total = fix_length(round_list(bs_snapshot(flow.total, period, snapshot_offset), 0), len)
+                            flow.total = fix_length(round_list(bs_snapshot(flow.total, period, snapshot_offset), 0), period_length)
 
             for line in equity.items:
                 line.total = round_list(bs_snapshot(line.total, period, snapshot_offset), 0)
                 for entity in line.items:
-                    entity.total = fix_length(round_list(bs_snapshot(entity.total, period, snapshot_offset), 0), len)
+                    entity.total = fix_length(round_list(bs_snapshot(entity.total, period, snapshot_offset), 0), period_length)
                     for group in entity.items:
-                        group.total = fix_length(round_list(bs_snapshot(group.total, period, snapshot_offset), 0), len)
+                        group.total = fix_length(round_list(bs_snapshot(group.total, period, snapshot_offset), 0), period_length)
                         for flow in group.flows:
-                            flow.total = fix_length(round_list(bs_snapshot(flow.total, period, snapshot_offset), 0), len)
+                            flow.total = fix_length(round_list(bs_snapshot(flow.total, period, snapshot_offset), 0), period_length)
 
         else:
-            len = 12
-            start_month = (int(period)-1) * len
-            # end_month = start_month + len
-            assets.total = fix_length(round_list(assets.total[start_month:], 0), len)
-            liabilities_equity.total = fix_length(round_list(liabilities_equity.total[start_month:], 0), len)
-            liabilities.total = fix_length(round_list(liabilities.total[start_month:], 0), len)
-            equity.total = fix_length(round_list(equity.total[start_month:], 0), len)
+            period_length = 12
+            start_month = (int(period)-1) * period_length
+            # end_month = start_month + period_length
+            assets.total = fix_length(round_list(assets.total[start_month:], 0), period_length)
+            liabilities_equity.total = fix_length(round_list(liabilities_equity.total[start_month:], 0), period_length)
+            liabilities.total = fix_length(round_list(liabilities.total[start_month:], 0), period_length)
+            equity.total = fix_length(round_list(equity.total[start_month:], 0), period_length)
 
             for line in assets.items:
-                line.total = fix_length(round_list(line.total[start_month:], 0), len)
+                line.total = fix_length(round_list(line.total[start_month:], 0), period_length)
                 for entity in line.items:
-                    entity.total = fix_length(round_list(entity.total[start_month:], 0), len)
+                    entity.total = fix_length(round_list(entity.total[start_month:], 0), period_length)
                     for group in entity.items:
-                        group.total = fix_length(round_list(group.total[start_month:], 0), len)
+                        group.total = fix_length(round_list(group.total[start_month:], 0), period_length)
                         for flow in group.flows:
-                            flow.total = fix_length(round_list(flow.total[start_month:], 0), len)
+                            flow.total = fix_length(round_list(flow.total[start_month:], 0), period_length)
 
             for line in liabilities.items:
-                line.total = fix_length(round_list(line.total[start_month:], 0), len)
+                line.total = fix_length(round_list(line.total[start_month:], 0), period_length)
                 for entity in line.items:
-                    entity.total = fix_length(round_list(entity.total[start_month:], 0), len)
+                    entity.total = fix_length(round_list(entity.total[start_month:], 0), period_length)
                     for group in entity.items:
-                        group.total = fix_length(round_list(group.total[start_month:], 0), len)
+                        group.total = fix_length(round_list(group.total[start_month:], 0), period_length)
                         for flow in group.flows:
-                            flow.total = fix_length(round_list(flow.total[start_month:], 0), len)
+                            flow.total = fix_length(round_list(flow.total[start_month:], 0), period_length)
 
             for line in equity.items:
-                line.total = fix_length(round_list(line.total[start_month:], 0), len)
+                line.total = fix_length(round_list(line.total[start_month:], 0), period_length)
                 for entity in line.items:
-                    entity.total = fix_length(round_list(entity.total[start_month:], 0), len)
+                    entity.total = fix_length(round_list(entity.total[start_month:], 0), period_length)
                     for group in entity.items:
-                        group.total = fix_length(round_list(group.total[start_month:], 0), len)
+                        group.total = fix_length(round_list(group.total[start_month:], 0), period_length)
                         for flow in group.flows:
-                            flow.total = fix_length(round_list(flow.total[start_month:], 0), len)
+                            flow.total = fix_length(round_list(flow.total[start_month:], 0), period_length)
 
         # 6. serve back the update BS bucket
 
@@ -212,6 +217,7 @@ class BSService:
 
         return ReportOutput(
             data=[assets, liabilities_equity],
+            data_labels=data_labels,
             duration=round((end-start)*1000),
             name=project_container.project.name
         )
@@ -231,7 +237,9 @@ class BSService:
         snapshot_offset = project_offset + flow_offset - fiscal_offset
 
         min_years = flow_container.min_years
-        years_to_forecast = max(min_years, get_forecast_length(flow) + ceil(offset / 12) + ceil(snapshot_offset / 12))
+        years_to_forecast = max(min_years, get_forecast_length(flow) + ceil(offset / 12) + ceil(abs(snapshot_offset) / 12))
+        zero_total = zero_list(period, years_to_forecast)
+        data_labels = get_flow_report_labels(flow_container, period, len(zero_total))
 
         # 1. initialize the report components (categories and subcategories and zero totals)
 
@@ -582,7 +590,11 @@ class BSService:
 
         # TODO cache output for relevant flow inputs: flow_container (parts of it), period, total_decimals, offset
 
-        return ReportOutput(data=output, duration=round((time() - start) * 1000))
+        return ReportOutput(
+            data=output,
+            data_labels=data_labels,
+            duration=round((time() - start) * 1000)
+        )
 
     @staticmethod
     def build_report_mapping(period: str, years_to_forecast: int):
