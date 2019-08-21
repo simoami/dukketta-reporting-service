@@ -4,9 +4,8 @@ from math import ceil
 
 from dateutil.relativedelta import relativedelta
 
-from models import InputProjectContainer
 from src.utils.common import element, find_by_id
-from src.models import Flow, ReportEntity, ReportGroup, InputFlowContainer
+from src.models import Flow, ReportEntity, ReportGroup, InputProjectContainer, InputFlowContainer
 from src.utils.common import parse_ymd, get_period_label
 
 Number = Union[float, int]
