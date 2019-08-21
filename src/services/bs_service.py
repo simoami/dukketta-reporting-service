@@ -23,8 +23,7 @@ from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, 
     FlowPricing
 from src.services.amortization import generate_payment_schedule
 from src.services.cache_service import CacheService
-from src.utils.flow_utils import get_flow_report_labels
-from utils.flow_utils import get_project_report_labels
+from src.utils.flow_utils import get_project_report_labels, get_flow_report_labels
 
 
 class BSService:
