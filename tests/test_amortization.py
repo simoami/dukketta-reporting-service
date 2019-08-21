@@ -13,7 +13,7 @@ class TestAmortization(unittest.TestCase):
         amort = amortization.generate_payment_schedule(
             1000,
             loan_term=loan_term,
-            rate=0.06,
+            rate=6,
             payments_per_year=payments_per_year,
             compound_frequency=compound_frequency
         )
@@ -21,7 +21,7 @@ class TestAmortization(unittest.TestCase):
         self.assertEqual(D('1032.80'), amort.total_payments)
         self.assertEqual(D('32.80'), amort.total_interest)
         self.assertEqual(loan_term, len(schedule))
-        self.assertEqual(amort.total_payments, decimal_round(sum([x[0] for x in schedule])))
+        self.assertEqual(amort.total_payments, decimal_round(sum([x.monthly_installment for x in schedule])))
 
     def test_generate_quarterly_payment_schedule(self):
         payments_per_year = 4
@@ -30,7 +30,7 @@ class TestAmortization(unittest.TestCase):
         amort = amortization.generate_payment_schedule(
             1000,
             loan_term=loan_term,
-            rate=0.06,
+            rate=6,
             payments_per_year=payments_per_year,
             compound_frequency=compound_frequency
         )
@@ -38,7 +38,7 @@ class TestAmortization(unittest.TestCase):
         self.assertEqual(D('1037.97'), amort.total_payments)
         self.assertEqual(D('37.97'), amort.total_interest)
         self.assertEqual(loan_term, len(schedule))
-        self.assertEqual(amort.total_payments, decimal_round(sum([x[0] for x in schedule])))
+        self.assertEqual(amort.total_payments, decimal_round(sum([x.monthly_installment for x in schedule])))
 
     def test_generate_no_interest_monthly_schedule(self):
         payments_per_year = 12
@@ -55,7 +55,7 @@ class TestAmortization(unittest.TestCase):
         self.assertEqual(D('1000'), amort.total_payments)
         self.assertEqual(D('0'), amort.total_interest)
         self.assertEqual(12, len(schedule))
-        self.assertEqual(amort.total_payments, decimal_round(sum([x[0] for x in schedule])))
+        self.assertEqual(amort.total_payments, decimal_round(sum([x.monthly_installment for x in schedule])))
 
     def test_generate_uneven_payment_schedule(self):
         payments_per_year = 1
@@ -64,7 +64,7 @@ class TestAmortization(unittest.TestCase):
         amort = amortization.generate_payment_schedule(
             1000,
             loan_term=loan_term,
-            rate=0.06,
+            rate=6,
             payments_per_year=payments_per_year,
             compound_frequency=compound_frequency
         )
@@ -75,7 +75,7 @@ class TestAmortization(unittest.TestCase):
         self.assertEqual(D('1030.38'), amort.total_payments)
         self.assertEqual(D('30.38'), amort.total_interest)
         self.assertEqual(loan_term, len(schedule))
-        self.assertEqual(amort.total_payments, decimal_round(sum([x[0] for x in schedule])))
+        self.assertEqual(amort.total_payments, decimal_round(sum([x.monthly_installment for x in schedule])))
 
     def test_generate_payment_schedule_with_interest_only_cycle(self):
         payments_per_year = 12
@@ -85,7 +85,7 @@ class TestAmortization(unittest.TestCase):
         amort = amortization.generate_payment_schedule(
             1000,
             loan_term=loan_term,
-            rate=0.06,
+            rate=6,
             payments_per_year=payments_per_year,
             compound_frequency=compound_frequency,
             interest_only_period=interest_only_period
@@ -97,7 +97,7 @@ class TestAmortization(unittest.TestCase):
         self.assertEqual(D('1092.80'), amort.total_payments)
         self.assertEqual(D('92.80'), amort.total_interest)
         self.assertEqual(loan_term, len(schedule))
-        self.assertEqual(amort.total_payments, decimal_round(sum([x[0] for x in schedule])))
+        self.assertEqual(amort.total_payments, decimal_round(sum([x.monthly_installment for x in schedule])))
 
 
 if __name__ == '__main__':
