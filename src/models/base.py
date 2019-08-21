@@ -4,7 +4,7 @@ import six
 import typing
 import datetime
 from typing_inspect import is_generic_type
-from collections import Mapping, Iterable
+from collections.abc import Mapping, Iterable
 T = typing.TypeVar('T')
 
 

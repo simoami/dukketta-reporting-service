@@ -61,8 +61,8 @@ def pmt(rate, nper, pv, fv=0, when='end'):
 
 def get_effective_rate(rate, payments_per_year, cf):
     p1 = 1 + rate / cf
-    p2 = cf / payments_per_year
-    return D(str(p1**p2 - 1))
+    p2 = D(cf) / payments_per_year
+    return D(str(pow(p1, p2) - 1))
 
 
 def get_periodic_payment(

@@ -34,7 +34,7 @@ class PLService:
 
         offsets = [flow.start_period or 0 for flow in project_container.flows]
         years_to_forecast = [get_forecast_length(flow) + ceil(offset / 12) + ceil(((flow.start_period or 0) + aggregate_offset) / 12) for flow, offset in zip(project_container.flows, offsets)]
-        years_to_forecast = ceil(max(project_container.min_years, *years_to_forecast))
+        years_to_forecast = ceil(max(project_container.min_years, *(years_to_forecast or [0])))
 
         # years_to_forecast = max(min_years, get_forecast_length(flow) + ceil(offset / 12) + ceil(abs(aggregate_offset) / 12)) # flow version
         zero_total = zero_list(period, years_to_forecast)
