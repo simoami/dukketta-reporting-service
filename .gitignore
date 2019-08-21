@@ -13,3 +13,4 @@ venv
 *.eggs
 *.egg-info
 .coverage
+.virtualenv
