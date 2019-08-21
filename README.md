@@ -14,7 +14,7 @@ The goal of this project is:
 docker build -t reporting-server . && docker run -p 8080:8080 reporting-server:latest
 ```
 
- ## Running locally
+## Running locally
 
 1. Clone the repo, cd into its top-level directory, and create a virtual environment:
     ```bash
