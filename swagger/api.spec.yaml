@@ -973,6 +973,8 @@ definitions:
         type: number
       totalInterest:
         type: number
+      periodPayment:
+        type: number
       schedule:
         type: array
         items:
