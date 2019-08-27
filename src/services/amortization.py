@@ -193,7 +193,7 @@ def _generate_payment_schedule(
             monthly_installment=decimal_round(monthly_installment, precision=UNIT_PRECISION),
             principal=decimal_round(principal, precision=UNIT_PRECISION),
             interest=decimal_round(interest, precision=UNIT_PRECISION),
-            interest_accrued=decimal_round(interest_accrued, precision=UNIT_PRECISION),
+            interest_accrued=decimal_round(interest_accrued, precision=UNIT_PRECISION) if apply_payment else D('0'),
             balance=decimal_round(balance)
         )
         if apply_payment:
