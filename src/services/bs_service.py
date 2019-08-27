@@ -508,7 +508,7 @@ class BSService:
                 asset_useful_life=flow.asset_useful_life,
                 pricing=FlowPricing(
                     [float(x.monthly_installment - x.principal) for x in amort.schedule],
-                    [float(x.interest) for x in amort.schedule],
+                    [float(x.interest_accrued) for x in amort.schedule],
                     [float(x.monthly_installment - x.principal) for x in amort.schedule],
                 ),
                 forecast=flow.forecast,
