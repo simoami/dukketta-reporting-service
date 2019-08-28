@@ -12,6 +12,7 @@ class AmortizationOutput(BaseModel):
         'total_payments': Decimal,
         'total_interest': Decimal,
         'period_payment': Decimal,
+        'period_payment_interest_only': Decimal,
         'schedule': List[AmortizationSchedule]
     }
 
@@ -21,16 +22,18 @@ class AmortizationOutput(BaseModel):
         'total_payments': 'totalPayments',
         'total_interest': 'totalInterest',
         'period_payment': 'periodPayment',
+        'period_payment_interest_only': 'periodPaymentInterestOnly',
         'schedule': 'schedule'
     }
 
-    def __init__(self, period_interest_rate=None, monthly_interest_rate=None, total_payments=None, total_interest=None, period_payment=None, schedule=None):
+    def __init__(self, period_interest_rate=None, monthly_interest_rate=None, total_payments=None, total_interest=None, period_payment=None, period_payment_interest_only=None, schedule=None):
 
         self._period_interest_rate = None
         self._monthly_interest_rate = None
         self._total_payments = None
         self._total_interest = None
         self._period_payment = None
+        self._period_payment_interest_only = None
         self._schedule = None
         self.discriminator = None
         if period_interest_rate is not None:
@@ -43,6 +46,8 @@ class AmortizationOutput(BaseModel):
             self.total_interest = total_interest
         if period_payment is not None:
             self.period_payment = period_payment
+        if period_payment_interest_only is not None:
+            self.period_payment_interest_only = period_payment_interest_only
         if schedule is not None:
             self.schedule = schedule
 
@@ -140,6 +145,25 @@ class AmortizationOutput(BaseModel):
         """
 
         self._period_payment = period_payment
+
+    @property
+    def period_payment_interest_only(self) -> Decimal:
+        """Gets the period_payment_interest_only of this AmortizationOutput.
+
+        :return: The period_payment_interest_only of this AmortizationOutput.
+        :rtype: Decimal
+        """
+        return self._period_payment_interest_only
+
+    @period_payment_interest_only.setter
+    def period_payment_interest_only(self, period_payment_interest_only: Decimal):
+        """Sets the period_payment_interest_only of this AmortizationOutput.
+
+        :param period_payment_interest_only: The period_payment_interest_only of this AmortizationOutput.
+        :type: Decimal
+        """
+
+        self._period_payment_interest_only = period_payment_interest_only
 
     @property
     def schedule(self) -> AmortizationSchedule:

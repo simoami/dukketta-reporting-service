@@ -105,26 +105,36 @@ def generate_payment_schedule(
             total_payments=0,
             total_interest=0,
             period_payment=0,
+            period_payment_interest_only=0,
             schedule=[]
         )
 
     rate_value = D(str(rate)) / 100
+
     # below was commented out because it caused loan terms mostly comprised of interest-only period to bump the payment frequency
     adjusted_payments_per_year = get_adjusted_payments_per_year(payments_per_year, loan_term)
     # adjusted_payments_per_year = payments_per_year
 
+    # nper is the total number of payments for the principal payment period
     nper = decimal_round((loan_term - interest_only_period) / MONTHS_IN_YEAR * adjusted_payments_per_year, round=ROUND_CEILING, precision=0)
+    # interest_only_nper is just like nper but for the interest only period
+    nper_interest_only = (interest_only_period * payments_per_year) // MONTHS_IN_YEAR
+
+    # effective interest rates (one for the requested payment frequency and one for monthly)
     effective_rate = get_effective_rate(rate_value, adjusted_payments_per_year, compound_frequency)
+    monthly_rate = get_effective_rate(rate_value, MONTHS_IN_YEAR, compound_frequency)
+
+    # periodic_payment represents one single payment installment and includes the principal and interest
     periodic_payment = get_periodic_payment(
         effective_rate,
         amount,
         nper,
         when
     )
-    monthly_rate = get_effective_rate(rate_value, MONTHS_IN_YEAR, compound_frequency)
+    periodic_payment_interest_only = effective_rate * amount
 
     # Totals
-    total_payments_interest_only_period = (interest_only_period * payments_per_year) // MONTHS_IN_YEAR * effective_rate * amount
+    total_payments_interest_only_period = periodic_payment_interest_only * nper_interest_only
     total_payments_principal_period = periodic_payment * nper
     total_payments = total_payments_principal_period + total_payments_interest_only_period
     total_interest = total_payments - amount
@@ -139,6 +149,7 @@ def generate_payment_schedule(
         total_payments=dollar(total_payments),
         total_interest=dollar(total_interest),
         period_payment=periodic_payment,
+        period_payment_interest_only=periodic_payment_interest_only,
         schedule=list(_generate_payment_schedule(loan_term, amount, extra_payment, adjusted_payments_per_year, monthly_rate, periodic_payment, interest_only_period))
     )
 
