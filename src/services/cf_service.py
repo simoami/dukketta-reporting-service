@@ -26,6 +26,8 @@ class CFService:
 
     @staticmethod
     def cf_balances(change):
+        if len(change) == 0:
+            return [list(), list()]
 
         def cycle(alist):
             ending = 0
@@ -48,7 +50,8 @@ class CFService:
 
         offsets = [flow.start_period or 0 for flow in project_container.flows]
         years_to_forecast = [get_forecast_length(flow) + ceil(offset / 12) + ceil(((flow.start_period or 0) + aggregate_offset) / 12) for flow, offset in zip(project_container.flows, offsets)]
-        years_to_forecast = ceil(max(project_container.min_years, *(years_to_forecast or [0])))
+        # at a minimum show one year column. looks more professional than just showing the report categories without period columns
+        years_to_forecast = ceil(max(1, project_container.min_years, *(years_to_forecast or [0])))
 
         zero_total = zero_list(period, years_to_forecast)
         data_labels = get_project_report_labels(project_container, period, len(zero_total))
