@@ -71,6 +71,8 @@ def get_periodic_payment(
         nper,
         when='end'
 ):
+    if nper == 0:
+        return 0
 
     return -pmt(
         effective_rate,
@@ -98,35 +100,51 @@ def generate_payment_schedule(
         when='end'
     ) -> AmortizationOutput:
 
-    rate_value = D(str(rate)) / 100
-    adjusted_payments_per_year = get_adjusted_payments_per_year(payments_per_year, loan_term - interest_only_period)
-
-    if amount == 0 or loan_term < 1 or payments_per_year < 1 or compound_frequency < 1 or float(rate) > 100 or interest_only_period >= loan_term:
+    if amount == 0 or loan_term < 1 or payments_per_year < 1 or compound_frequency < 1 or float(rate) > 100 or interest_only_period > loan_term:
         return AmortizationOutput(
             period_interest_rate=0,
             monthly_interest_rate=0,
             total_payments=0,
             total_interest=0,
             period_payment=0,
+            period_payment_interest_only=0,
             schedule=[]
         )
 
-    nper = decimal_round((loan_term - interest_only_period) / MONTHS_IN_YEAR * adjusted_payments_per_year, round=ROUND_CEILING, precision=0)
+    rate_value = D(str(rate)) / 100
+
+    interest_only_months = D(str(interest_only_period / payments_per_year)) * MONTHS_IN_YEAR
+
+    # below was commented out because it caused loan terms mostly comprised of interest-only period to bump the payment frequency
+    adjusted_payments_per_year = get_adjusted_payments_per_year(payments_per_year, loan_term)
+    # adjusted_payments_per_year = payments_per_year
+
+    # nper is the total number of payments for the principal payment period
+    nper = decimal_round((loan_term - interest_only_months) / MONTHS_IN_YEAR * adjusted_payments_per_year, round=ROUND_CEILING, precision=0)
+    # interest_only_nper is just like nper but for the interest only period
+    nper_interest_only = interest_only_period
+
+    # effective interest rates (one for the requested payment frequency and one for monthly)
     effective_rate = get_effective_rate(rate_value, adjusted_payments_per_year, compound_frequency)
-    payment = get_periodic_payment(
+    monthly_rate = get_effective_rate(rate_value, MONTHS_IN_YEAR, compound_frequency)
+
+    # periodic_payment represents one single payment installment and includes the principal and interest
+    periodic_payment = get_periodic_payment(
         effective_rate,
         amount,
         nper,
         when
     )
-    monthly_rate = get_effective_rate(rate_value, MONTHS_IN_YEAR, compound_frequency)
+    periodic_payment_interest_only = effective_rate * amount
 
     # Totals
-    total_payments = payment * nper + interest_only_period * amount * monthly_rate
-    total_interest = total_payments - amount
+    total_payments_interest_only_period = periodic_payment_interest_only * nper_interest_only
+    total_payments_principal_period = periodic_payment * nper
+    total_payments = total_payments_principal_period + total_payments_interest_only_period
+    total_interest = total_payments - amount if nper > 0 else total_payments
 
-    log.info('amount: {0:,.2f}\tmonthly rate: {1:.2f}\tperiodic payment: {2:.2f}\ttotal interest: {3:.2f}\ttotal_payments: {4:.2f}'.format(
-        amount, monthly_rate, payment, total_interest, total_payments))
+    log.info('amount: {0:,.2f}\tmonthly rate: {1:.2f}\tperiodic payment with principal and interest: {2:.2f}\ttotal interest: {3:.2f}\ttotal_payments: {4:.2f}'.format(
+        amount, monthly_rate, periodic_payment, total_interest, total_payments))
 
     # rate = Decimal(str(rate)).quantize(Decimal('.000001'))
     return AmortizationOutput(
@@ -134,8 +152,9 @@ def generate_payment_schedule(
         monthly_interest_rate=decimal_round(monthly_rate, precision=PERCENT_PRECISION),
         total_payments=dollar(total_payments),
         total_interest=dollar(total_interest),
-        period_payment=payment,
-        schedule=list(_generate_payment_schedule(loan_term, amount, extra_payment, adjusted_payments_per_year, monthly_rate, payment, interest_only_period))
+        period_payment=periodic_payment,
+        period_payment_interest_only=periodic_payment_interest_only,
+        schedule=list(_generate_payment_schedule(loan_term, amount, extra_payment, adjusted_payments_per_year, monthly_rate, periodic_payment, interest_only_months))
     )
 
 
@@ -155,7 +174,7 @@ def _generate_payment_schedule(
         payments_per_year,
         monthly_rate,
         base_payment,
-        interest_only_period: int = 0
+        interest_only_months: int = 0
 ):
     interest_accrued = D('0')
     balance = amount
@@ -163,19 +182,19 @@ def _generate_payment_schedule(
     # _loan_paid_indicator = Decimal('0.00')
     # while balance >= _loan_paid_indicator:
     for i in range(1, loan_term_months + 1):
-        in_interest_only_period = i <= interest_only_period
+        in_interest_only_months = i <= interest_only_months
         apply_payment = i % (12 / payments_per_year) == 0
         last_period = i == loan_term_months
         interest_raw = balance * monthly_rate
         interest = interest_raw  # dollar(interest_raw, round=ROUND_HALF_UP)
         interest_accrued += interest
         # dollar(monthly_installment - interest_accrued, round=ROUND_HALF_UP) if apply_payment else D('0')
-        principal = payment - interest_accrued if apply_payment and not in_interest_only_period else D('0')
+        principal = payment - interest_accrued if apply_payment and not in_interest_only_months else D('0')
         monthly_installment = principal + interest_accrued if apply_payment else D('0')
 
         balance += interest
         # principal = monthly_installment - interest
-        if last_period or balance <= principal or (apply_payment and balance <= (principal + interest_accrued)):
+        if not in_interest_only_months and (last_period or balance <= principal or (apply_payment and balance <= (principal + interest_accrued))):
             yield AmortizationSchedule(
                 monthly_installment=decimal_round(balance, precision=UNIT_PRECISION),
                 principal=decimal_round(balance - interest_accrued, precision=UNIT_PRECISION),

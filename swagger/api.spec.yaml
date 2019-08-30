@@ -975,6 +975,8 @@ definitions:
         type: number
       periodPayment:
         type: number
+      periodPaymentInterestOnly:
+        type: number
       schedule:
         type: array
         items:
