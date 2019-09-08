@@ -18,6 +18,9 @@ app = connexion.AioHttpApp(__name__,
                            debug=is_true(config.debug),
                            only_one_api=True)
 
+# TODO temp hack to remove limit on request size. connexion does allow passing of config to web.Application
+app.app._client_max_size=0
+
 _api = app.add_api('api.spec.yaml',
                    base_path='/api',
                    # validate_responses=True,
