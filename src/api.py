@@ -10,9 +10,9 @@ class Api:
 
     _flow_service: FlowService
 
-    def __init__(self):
+    def __init__(self, pool):
 
-        self._flow_service = FlowService()
+        self._flow_service = FlowService(pool=pool)
 
     # Healthcheck endpoint
     def add_healthcheck(self, app):

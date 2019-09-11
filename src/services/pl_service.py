@@ -23,6 +23,9 @@ from src.utils.flow_utils import get_flow_report_labels, get_project_report_labe
 
 class PLService:
 
+    def __init__(self, pool):
+        self._pool = pool
+
     def build_project_report(self, project_container: InputProjectContainer, period: str) -> ReportOutput:
 
         start = time()
@@ -75,14 +78,10 @@ class PLService:
 
         # 3. Generate report for each flow and aggregate totals
 
-        for flow in project_container.flows:
+        flow_reports = self._pool.starmap(get_flow_report, [(flow, years_to_forecast) for flow in project_container.flows])
 
-            # determine project to flow date offset
-            offset = flow.start_period or 0
-
-            flow_container = InputFlowContainer(min_years=years_to_forecast, flow=flow)
-            # get all monthly periods
-            flow_report = self.build_flow_report(flow_container, period='monthly', total_decimals=8, offset=offset)
+        for i, flow in enumerate(project_container.flows):
+            flow_report = flow_reports[i]
             flow_report_operating = find_by_id(flow_report.data, 'operating')
             flow_report_direct = find_by_id(flow_report_operating.items, 'direct') if flow_report_operating else None
             flow_report_indirect = find_by_id(flow_report_operating.items, 'indirect') if flow_report_operating else None
@@ -285,7 +284,8 @@ class PLService:
             name=project_container.project.name
         )
 
-    def build_flow_report(self, flow_container: InputFlowContainer, period: str, total_decimals: int = 0, offset: int = 0) -> ReportOutput:
+    @staticmethod
+    def build_flow_report(flow_container: InputFlowContainer, period: str, total_decimals: int = 0, offset: int = 0) -> ReportOutput:
 
         start = time()
 
@@ -311,7 +311,7 @@ class PLService:
 
         # 1. initialize the report components (categories and subcategories and zero totals)
 
-        mapping = self.build_report_mapping(period, years_to_forecast)
+        mapping = PLService.build_report_mapping(period, years_to_forecast)
 
         operating = mapping['operating']['category']
         direct = mapping['operating']['subcategories']['direct']['category']
@@ -584,3 +584,9 @@ class PLService:
             'group-total-retained-earnings': ReportOutputItem(id='group-total-retained-earnings', type='total', total_label='Retained Earnings', total=zero_total)
         }
         return mapping
+
+
+def get_flow_report(flow, years_to_forecast):
+    offset = flow.start_period or 0
+    flow_container = InputFlowContainer(min_years=years_to_forecast, flow=flow)
+    return PLService.build_flow_report(flow_container, period='monthly', total_decimals=8, offset=offset)

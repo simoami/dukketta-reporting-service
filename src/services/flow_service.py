@@ -9,13 +9,12 @@ log = logging.getLogger('app')
 
 class FlowService:
 
-    _bs_service: BSService
+    def __init__(self, pool):
 
-    def __init__(self):
-
-        self._bs_service = BSService()
-        self._pl_service = PLService()
-        self._cf_service = CFService()
+        self._pool = pool
+        self._bs_service = BSService(pool)
+        self._pl_service = PLService(pool)
+        self._cf_service = CFService(pool)
 
     async def get_flow_cf_report(self, flow_id: str, period: str):
         return
