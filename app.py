@@ -1,5 +1,6 @@
 # from profiling.tracing import TracingProfiler
 
+from aiohttp import web
 import asyncio
 import uvloop
 import logging
@@ -25,12 +26,6 @@ asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())
 proc_num = cpu_count() - 1
 pool = Pool(proc_num)  # start worker processes
 logger.info('Initializing process pool with %d processes', proc_num)
-# _pool.close()
-# _pool.join()
-
-
-
-
 
 connexion_app = connexion.AioHttpApp(__name__,
                            specification_dir='swagger',
@@ -43,9 +38,7 @@ connexion_app = connexion.AioHttpApp(__name__,
                             'middlewares': middleware.get(),
                            },
                            )
-# setup_middlewares(connexion_app.app)
 api = Api(pool)
-api.add_healthcheck(connexion_app)
 
 _api = connexion_app.add_api(os.path.join(os.getcwd(), API_SPECS_PATH),
                     base_path='/api',
@@ -58,18 +51,21 @@ _api = connexion_app.add_api(os.path.join(os.getcwd(), API_SPECS_PATH),
 _api._client_max_size = 0
 
 
+async def handler(req):
+    return web.Response(text='OK')
+
+_api.router.add_get('/healthz', handler)
+# api.add_healthcheck(connexion_app)
+
 application = connexion_app.app
 
 
 def main():
-    # from app import app
-
     # loop = asyncio.get_event_loop()
     # loop.set_task_factory(context.task_factory)
     # loop.run_until_complete(api.start())
     # profiler = TracingProfiler()
     # profiler.start()
-    # application = app.app
     logger.info('App started')
     connexion_app.run(port=int(config.port))
     # profiler.stop()
