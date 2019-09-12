@@ -31,9 +31,9 @@ class FlowService:
     def build_project_cf_report(self, project_container: InputProjectContainer, period: str) -> ReportOutput:
 
         if period not in {'yearly', 'quarterly', 'monthly}'}:
-            log.info('Computing month %s Statement of Cash Flows report for project %s with %d flows', period, project_container.project.id)
+            log.info('Computing month %s Statement of Cash Flows report for project %s with %d flows', period, project_container.project.id, len(project_container.flows))
         else:
-            log.info('Computing %s Statement of Cash Flows report for project %s with %d flows', period, project_container.project.id)
+            log.info('Computing %s Statement of Cash Flows report for project %s with %d flows', period, project_container.project.id, len(project_container.flows))
 
         return self._cf_service.build_project_report(project_container, period)
 
