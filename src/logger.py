@@ -6,7 +6,7 @@ import src.utils.context as context
 class TxnJsonFormatter(jsonlogger.JsonFormatter):
 
     def add_fields(self, log_record, record, message_dict):
-        record.type = 'TxnLog'
+        record.type = 'TxnError' if record.levelname == 'ERROR' else 'TxnLog'
         record.transaction_id = context.get("X-Request-ID")
         _super = super(TxnJsonFormatter, self)
         return _super.add_fields(log_record, record, message_dict)
