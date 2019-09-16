@@ -9,7 +9,7 @@ MONTHS_IN_YEAR = D('12')
 UNIT_PRECISION = 4
 PERCENT_PRECISION = 5
 
-log = logging.getLogger('app')
+logger = logging.getLogger(__name__)
 
 
 _when_to_num = {'end': 0, 'begin': 1,
@@ -143,7 +143,7 @@ def generate_payment_schedule(
     total_payments = total_payments_principal_period + total_payments_interest_only_period
     total_interest = total_payments - amount if nper > 0 else total_payments
 
-    log.info('amount: {0:,.2f}\tmonthly rate: {1:.2f}\tperiodic payment with principal and interest: {2:.2f}\ttotal interest: {3:.2f}\ttotal_payments: {4:.2f}'.format(
+    logger.info('amount: {0:,.2f}\tmonthly rate: {1:.2f}\tperiodic payment with principal and interest: {2:.2f}\ttotal interest: {3:.2f}\ttotal_payments: {4:.2f}'.format(
         amount, monthly_rate, periodic_payment, total_interest, total_payments))
 
     # rate = Decimal(str(rate)).quantize(Decimal('.000001'))

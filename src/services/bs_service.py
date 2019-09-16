@@ -1,6 +1,7 @@
 from time import time
 from math import ceil
-
+import os
+import logging
 from src.utils.common import find_by_id, parse_ymd
 from src.utils.flow_utils import \
     useful_len, \
@@ -25,8 +26,14 @@ from src.services.amortization import generate_payment_schedule
 from src.services.cache_service import CacheService
 from src.utils.flow_utils import get_project_report_labels, get_flow_report_labels
 
+logger = logging.getLogger(__name__)
+_pool = None
+
 
 class BSService:
+
+    def __init__(self, pool):
+        self._pool = pool
 
     def build_project_report(self, project_container: InputProjectContainer, period: str) -> ReportOutput:
 
@@ -68,14 +75,18 @@ class BSService:
 
         # 3. Generate report for each flow and aggregate totals
 
-        for flow in project_container.flows:
+        flow_reports = self._pool.starmap(get_flow_report, [(flow, years_to_forecast) for flow in project_container.flows])
+
+        for i, flow in enumerate(project_container.flows):
+            # for flow in project_container.flows:
 
             # determine project to flow date offset
-            offset = flow.start_period or 0
+            # offset = flow.start_period or 0
 
-            flow_container = InputFlowContainer(min_years=years_to_forecast, flow=flow)
+            # flow_container = InputFlowContainer(min_years=years_to_forecast, flow=flow)
             # get all monthly periods
-            flow_report = self.build_flow_report(flow_container, period='monthly', total_decimals=8, offset=offset)
+            # flow_report = self.build_flow_report(flow_container, period='monthly', total_decimals=8, offset=offset)
+            flow_report = flow_reports[i]
             flow_report_assets = find_by_id(flow_report.data, 'assets')
             flow_report_liabilities_equity = find_by_id(flow_report.data, 'liabilities-equity')
             flow_report_liabilities = find_by_id(flow_report_liabilities_equity.items, 'liabilities')
@@ -222,13 +233,11 @@ class BSService:
             name=project_container.project.name
         )
 
-    def build_flow_report(self, flow_container: InputFlowContainer, period: str, total_decimals: int = 0, offset: int = 0) -> ReportOutput:
+    @staticmethod
+    def build_flow_report(flow_container: InputFlowContainer, period: str, total_decimals: int = 0, offset: int = 0) -> ReportOutput:
 
         start = time()
         flow = flow_container.flow
-        cached = CacheService.get_flow_report(flow_container, report_type='bs', period=period, total_decimals=total_decimals, offset=offset)
-        if cached:
-            return ReportOutput(data=cached, duration=round((time() - start) * 1000))
 
         project = flow_container.project
         project_offset = parse_ymd(project.start_period).month - 1 if project is not None else 0 # python months are 1-based. so we substract 1.
@@ -241,9 +250,13 @@ class BSService:
         zero_total = zero_list(period, years_to_forecast)
         data_labels = get_flow_report_labels(flow_container, period, len(zero_total))
 
+        cached = CacheService.get_flow_report(flow_container, report_type='bs', period=period, total_decimals=total_decimals, offset=offset)
+        if cached:
+            return ReportOutput(data=cached, data_labels=data_labels, duration=round((time() - start) * 1000))
+
         # 1. initialize the report components (categories and subcategories and zero totals)
 
-        mapping = self.build_report_mapping(period, years_to_forecast)
+        mapping = BSService.build_report_mapping(period, years_to_forecast)
 
         assets = mapping['assets']['category']
         liabilities_equity = mapping['liabilities_equity']['category']
@@ -589,6 +602,7 @@ class BSService:
         output = [assets, liabilities_equity]
 
         # TODO cache output for relevant flow inputs: flow_container (parts of it), period, total_decimals, offset
+        # CacheService.set_flow_report(output, flow_container, report_type='bs', period=period, total_decimals=total_decimals, offset=offset)
 
         return ReportOutput(
             data=output,
@@ -653,3 +667,11 @@ class BSService:
             }
         }
         return mapping
+
+
+def get_flow_report(flow, years_to_forecast):
+    offset = flow.start_period or 0
+    flow_container = InputFlowContainer(min_years=years_to_forecast, flow=flow)
+    logger.debug('Processing flow %s with process id: %', flow.name, os.getpid())
+    return BSService.build_flow_report(flow_container, period='monthly', total_decimals=8, offset=offset)
+

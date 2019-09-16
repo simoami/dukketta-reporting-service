@@ -10,19 +10,19 @@ class Api:
 
     _flow_service: FlowService
 
-    def __init__(self):
+    def __init__(self, pool):
 
-        self._flow_service = FlowService()
+        self._flow_service = FlowService(pool=pool)
 
     # Healthcheck endpoint
-    def add_healthcheck(self, app):
-        routes = web.RouteTableDef()
-
-        @routes.get('/healthz')
-        async def healthz(self) -> Response:
-            return web.Response(text='OK')
-        # app.app.router.add_get("/healthz", healthz)
-        app.app.router.add_routes(routes)
+    # def add_healthcheck(self, app):
+    #     routes = web.RouteTableDef()
+    #
+    #     @routes.get('/healthz')
+    #     async def healthz(self) -> Response:
+    #         return web.Response(text='OK')
+    #     # app.app.router.add_get("/healthz", healthz)
+    #     app.app.router.add_routes(routes)
 
     async def get_flow_cf_report_by_form(self, body: dict, period: str) -> Response:
         flow_container = InputFlowContainer.from_dict(body)
