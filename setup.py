@@ -11,11 +11,12 @@ import os.path
 #long_description = open(os.path.join(root_dir, 'README.md')).read()
 
 install_requires = [
-    'aiohttp>=3.5.4',
-    'uvloop>=0.12.1',
-    'connexion[aiohttp]==2.2.0',
+    'aiohttp>=3.5',
+    'uvloop>=0.13.0',
+    'connexion[aiohttp]>=2.3.0',
     'python-json-logger>=0.1.10',
-    'typing-inspect>=0.4.0'
+    'typing-inspect>=0.4.0',
+    'python-dateutil>=2.8.0'
     # 'gunicorn'
 ]
 
@@ -30,7 +31,7 @@ class PyTest(TestCommand):
 
     user_options = [
         ('cov-html=', None, 'Generate html report'),
-        ('filter=', None, "Pytest setence to filter (see pytest '-k' option)")
+        ('filter=', None, "Pytest sentence to filter (see pytest '-k' option)")
     ]
 
     def initialize_options(self):

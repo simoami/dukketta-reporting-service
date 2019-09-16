@@ -1,6 +1,6 @@
 import unittest
-from services import amortization
-from utils.common import decimal_round
+from src.services import amortization
+from src.utils.common import decimal_round
 from decimal import Decimal as D
 
 
