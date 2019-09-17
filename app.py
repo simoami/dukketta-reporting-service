@@ -11,21 +11,21 @@ from src.api import Api
 from src.config import config
 from src.utils.common import is_true
 from src.logger import configure as configure_logging
-from multiprocessing import Pool, cpu_count
+# from multiprocessing import Pool, cpu_count
 
 API_SPECS_PATH = 'openapi/api.spec.yaml'
 
 logger = logging.getLogger(__name__)
 configure_logging(config)
 
-asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())
+# asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())
 
 # TODO temp hack to remove limit on request size. connexion does allow passing of config to web.Application
 # app.app._client_max_size=0
 # if __name__ == 'app':
-proc_num = cpu_count() - 1
-pool = Pool(proc_num)  # start worker processes
-logger.info('Initializing process pool with %d processes', proc_num)
+# proc_num = cpu_count() - 1
+# pool = Pool(proc_num)  # start worker processes
+# logger.info('Initializing process pool with %d processes', proc_num)
 
 connexion_app = connexion.AioHttpApp(__name__,
                            specification_dir='swagger',
@@ -38,7 +38,8 @@ connexion_app = connexion.AioHttpApp(__name__,
                             'middlewares': middleware.get(),
                            },
                            )
-api = Api(pool)
+# api = Api(pool)
+api = Api(None)
 
 _api = connexion_app.add_api(os.path.join(os.getcwd(), API_SPECS_PATH),
                     base_path='/api',
@@ -72,5 +73,5 @@ def main():
     # profiler.run_viewer()
 
 
-# if __name__ == '__main__':
-#     main()
+if __name__ == '__main__':
+    main()
