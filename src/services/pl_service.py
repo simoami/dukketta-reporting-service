@@ -591,6 +591,7 @@ class PLService:
         return mapping
 
 
+@memory.cache
 def get_pl_flow_report(flow, years_to_forecast):
     offset = flow.start_period or 0
     flow_container = InputFlowContainer(min_years=years_to_forecast, flow=flow)
