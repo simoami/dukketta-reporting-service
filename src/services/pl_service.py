@@ -17,10 +17,13 @@ from src.utils.flow_utils import \
 from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, \
     ReportOutputItem, ReportFlow, Flow, FlowPricing
 from src.services.amortization import generate_payment_schedule
-from src.services.cache_service import CacheService
+# from src.services.cache_service import CacheService
 from src.utils.flow_utils import get_flow_report_labels, get_project_report_labels
-from joblib import Parallel, delayed
+from joblib import Parallel, delayed, Memory
 import logging
+
+cachedir = '/cache'
+memory = Memory(cachedir=cachedir, verbose=0)
 
 logger = logging.getLogger('app.services.pl_service')
 
@@ -79,8 +82,8 @@ class PLService:
 
         # 3. Generate report for each flow and aggregate totals
 
-        # flow_reports = [get_flow_report(flow, years_to_forecast) for flow in project_container.flows]
-        flow_reports = Parallel(n_jobs=-1)(delayed(get_flow_report)(flow, years_to_forecast) for flow in project_container.flows)
+        # flow_reports = [get_pl_flow_report(flow, years_to_forecast) for flow in project_container.flows]
+        flow_reports = Parallel(n_jobs=-1)(delayed(get_pl_flow_report)(flow, years_to_forecast) for flow in project_container.flows)
 
         for i, flow in enumerate(project_container.flows):
             flow_report = flow_reports[i]
@@ -291,9 +294,9 @@ class PLService:
 
         start = time()
 
-        cached = CacheService.get_flow_report(flow_container, report_type='bs', period=period, total_decimals=total_decimals, offset=offset)
-        if cached:
-            return ReportOutput(data=cached, duration=round((time() - start) * 1000))
+        # cached = CacheService.get_flow_report(flow_container, report_type='bs', period=period, total_decimals=total_decimals, offset=offset)
+        # if cached:
+        #     return ReportOutput(data=cached, duration=round((time() - start) * 1000))
 
         flow = flow_container.flow
 
@@ -588,7 +591,7 @@ class PLService:
         return mapping
 
 
-def get_flow_report(flow, years_to_forecast):
+def get_pl_flow_report(flow, years_to_forecast):
     offset = flow.start_period or 0
     flow_container = InputFlowContainer(min_years=years_to_forecast, flow=flow)
     return PLService.build_flow_report(flow_container, period='monthly', total_decimals=8, offset=offset)

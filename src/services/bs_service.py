@@ -23,9 +23,12 @@ from src.utils.flow_utils import \
 from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, ReportOutputItem, ReportFlow, Flow, \
     FlowPricing
 from src.services.amortization import generate_payment_schedule
-from src.services.cache_service import CacheService
+# from src.services.cache_service import CacheService
 from src.utils.flow_utils import get_project_report_labels, get_flow_report_labels
-from joblib import Parallel, delayed
+from joblib import Parallel, delayed, Memory
+
+cachedir = '/cache'
+memory = Memory(cachedir=cachedir, verbose=0)
 
 logger = logging.getLogger('app.services.bs_service')
 
@@ -73,7 +76,7 @@ class BSService:
         # 3. Generate report for each flow and aggregate totals
 
         # flow_reports = [get_flow_report(flow, years_to_forecast) for flow in project_container.flows]
-        flow_reports = Parallel(n_jobs=-1)(delayed(get_flow_report)(flow, years_to_forecast) for flow in project_container.flows)
+        flow_reports = Parallel(n_jobs=-1)(delayed(get_bs_flow_report)(flow, years_to_forecast) for flow in project_container.flows)
 
         for i, flow in enumerate(project_container.flows):
             # for flow in project_container.flows:
@@ -248,9 +251,9 @@ class BSService:
         zero_total = zero_list(period, years_to_forecast)
         data_labels = get_flow_report_labels(flow_container, period, len(zero_total))
 
-        cached = CacheService.get_flow_report(flow_container, report_type='bs', period=period, total_decimals=total_decimals, offset=offset)
-        if cached:
-            return ReportOutput(data=cached, data_labels=data_labels, duration=round((time() - start) * 1000))
+        # cached = CacheService.get_flow_report(flow_container, report_type='bs', period=period, total_decimals=total_decimals, offset=offset)
+        # if cached:
+        #     return ReportOutput(data=cached, data_labels=data_labels, duration=round((time() - start) * 1000))
 
         # 1. initialize the report components (categories and subcategories and zero totals)
 
@@ -666,8 +669,8 @@ class BSService:
         }
         return mapping
 
-
-def get_flow_report(flow, years_to_forecast):
+@memory.cache
+def get_bs_flow_report(flow, years_to_forecast):
     # sys.stdout = open(str(os.getpid()) + ".out", "a")
     # sys.stderr = open(str(os.getpid()) + "_error.out", "a")
     # print('stdout initialized')
