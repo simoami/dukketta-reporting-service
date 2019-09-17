@@ -5,6 +5,7 @@ __pycache__/
 
 .idea
 venv
+build
 
 # Unit test / coverage reports
 .tox/
