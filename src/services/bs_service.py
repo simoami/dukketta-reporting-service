@@ -676,5 +676,5 @@ def get_bs_flow_report(flow, years_to_forecast):
     # print('stdout initialized')
     offset = flow.start_period or 0
     flow_container = InputFlowContainer(min_years=years_to_forecast, flow=flow)
-    logger.info('Processing flow %s with process id: %s', flow.name, os.getpid())
+    logger.debig('Processing flow %s with process id: %s', flow.name, os.getpid())
     return BSService.build_flow_report(flow_container, period='monthly', total_decimals=8, offset=offset)
