@@ -1,6 +1,7 @@
 from time import time
 from math import ceil
 import os
+import sys
 import logging
 from src.utils.common import find_by_id, parse_ymd
 from src.utils.flow_utils import \
@@ -75,7 +76,8 @@ class BSService:
 
         # 3. Generate report for each flow and aggregate totals
 
-        flow_reports = self._pool.starmap(get_flow_report, [(flow, years_to_forecast) for flow in project_container.flows])
+        # flow_reports = self._pool.starmap(get_flow_report, [(flow, years_to_forecast) for flow in project_container.flows])
+        flow_reports = [get_flow_report(flow, years_to_forecast) for flow in project_container.flows]
 
         for i, flow in enumerate(project_container.flows):
             # for flow in project_container.flows:
@@ -670,8 +672,10 @@ class BSService:
 
 
 def get_flow_report(flow, years_to_forecast):
+    sys.stdout = open(str(os.getpid()) + ".out", "a")
+    sys.stderr = open(str(os.getpid()) + "_error.out", "a")
+    print('stdout initialized')
     offset = flow.start_period or 0
     flow_container = InputFlowContainer(min_years=years_to_forecast, flow=flow)
-    logger.debug('Processing flow %s with process id: %', flow.name, os.getpid())
+    logger.info('Processing flow %s with process id: %', flow.name, os.getpid())
     return BSService.build_flow_report(flow_container, period='monthly', total_decimals=8, offset=offset)
-

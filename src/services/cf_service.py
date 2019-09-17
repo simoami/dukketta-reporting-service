@@ -83,7 +83,8 @@ class CFService:
 
         # 3. Generate report for each flow and aggregate totals
 
-        flow_reports = self._pool.starmap(get_flow_report, [(flow, years_to_forecast) for flow in project_container.flows])
+        # flow_reports = self._pool.starmap(get_flow_report, [(flow, years_to_forecast) for flow in project_container.flows])
+        flow_reports = [get_flow_report(flow, years_to_forecast) for flow in project_container.flows]
 
         for i, flow in enumerate(project_container.flows):
             offset = flow.start_period or 0
