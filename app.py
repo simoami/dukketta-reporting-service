@@ -39,7 +39,7 @@ connexion_app = connexion.AioHttpApp(__name__,
                            },
                            )
 # api = Api(pool)
-api = Api(None)
+api = Api()
 
 _api = connexion_app.add_api(os.path.join(os.getcwd(), API_SPECS_PATH),
                     base_path='/api',

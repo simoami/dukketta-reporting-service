@@ -19,12 +19,10 @@ from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, 
 from src.services.amortization import generate_payment_schedule
 from src.services.cache_service import CacheService
 from src.utils.flow_utils import get_flow_report_labels, get_project_report_labels
+from joblib import Parallel, delayed
 
 
 class PLService:
-
-    def __init__(self, pool):
-        self._pool = pool
 
     def build_project_report(self, project_container: InputProjectContainer, period: str) -> ReportOutput:
 
@@ -78,8 +76,8 @@ class PLService:
 
         # 3. Generate report for each flow and aggregate totals
 
-        # flow_reports = self._pool.starmap(get_flow_report, [(flow, years_to_forecast) for flow in project_container.flows])
-        flow_reports = [get_flow_report(flow, years_to_forecast) for flow in project_container.flows]
+        # flow_reports = [get_flow_report(flow, years_to_forecast) for flow in project_container.flows]
+        flow_reports = Parallel()(delayed(get_flow_report)(flow, years_to_forecast) for flow in project_container.flows)
 
         for i, flow in enumerate(project_container.flows):
             flow_report = flow_reports[i]

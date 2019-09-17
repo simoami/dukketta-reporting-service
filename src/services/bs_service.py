@@ -1,7 +1,6 @@
 from time import time
 from math import ceil
 import os
-import sys
 import logging
 from src.utils.common import find_by_id, parse_ymd
 from src.utils.flow_utils import \
@@ -26,15 +25,12 @@ from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, 
 from src.services.amortization import generate_payment_schedule
 from src.services.cache_service import CacheService
 from src.utils.flow_utils import get_project_report_labels, get_flow_report_labels
+from joblib import Parallel, delayed
 
 logger = logging.getLogger(__name__)
-_pool = None
 
 
 class BSService:
-
-    def __init__(self, pool):
-        self._pool = pool
 
     def build_project_report(self, project_container: InputProjectContainer, period: str) -> ReportOutput:
 
@@ -76,8 +72,8 @@ class BSService:
 
         # 3. Generate report for each flow and aggregate totals
 
-        # flow_reports = self._pool.starmap(get_flow_report, [(flow, years_to_forecast) for flow in project_container.flows])
-        flow_reports = [get_flow_report(flow, years_to_forecast) for flow in project_container.flows]
+        # flow_reports = [get_flow_report(flow, years_to_forecast) for flow in project_container.flows]
+        flow_reports = Parallel()(delayed(get_flow_report)(flow, years_to_forecast) for flow in project_container.flows)
 
         for i, flow in enumerate(project_container.flows):
             # for flow in project_container.flows:
@@ -672,9 +668,9 @@ class BSService:
 
 
 def get_flow_report(flow, years_to_forecast):
-    sys.stdout = open(str(os.getpid()) + ".out", "a")
-    sys.stderr = open(str(os.getpid()) + "_error.out", "a")
-    print('stdout initialized')
+    # sys.stdout = open(str(os.getpid()) + ".out", "a")
+    # sys.stderr = open(str(os.getpid()) + "_error.out", "a")
+    # print('stdout initialized')
     offset = flow.start_period or 0
     flow_container = InputFlowContainer(min_years=years_to_forecast, flow=flow)
     logger.info('Processing flow %s with process id: %', flow.name, os.getpid())
