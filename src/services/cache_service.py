@@ -6,7 +6,7 @@ from decimal import Decimal
 from src.models import InputFlowContainer, ReportOutputItem
 from src.utils.common import checksum
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger('app.services.cache_service')
 
 memory_cache = {}
 

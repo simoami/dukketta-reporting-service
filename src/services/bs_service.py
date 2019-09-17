@@ -27,7 +27,7 @@ from src.services.cache_service import CacheService
 from src.utils.flow_utils import get_project_report_labels, get_flow_report_labels
 from joblib import Parallel, delayed
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger('app.services.bs_service')
 
 
 class BSService:
@@ -73,7 +73,7 @@ class BSService:
         # 3. Generate report for each flow and aggregate totals
 
         # flow_reports = [get_flow_report(flow, years_to_forecast) for flow in project_container.flows]
-        flow_reports = Parallel()(delayed(get_flow_report)(flow, years_to_forecast) for flow in project_container.flows)
+        flow_reports = Parallel(n_jobs=-1)(delayed(get_flow_report)(flow, years_to_forecast) for flow in project_container.flows)
 
         for i, flow in enumerate(project_container.flows):
             # for flow in project_container.flows:

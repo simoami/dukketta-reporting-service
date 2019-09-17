@@ -9,7 +9,7 @@ MONTHS_IN_YEAR = D('12')
 UNIT_PRECISION = 4
 PERCENT_PRECISION = 5
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger('app.services.amortization')
 
 
 _when_to_num = {'end': 0, 'begin': 1,

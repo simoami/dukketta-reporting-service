@@ -15,7 +15,7 @@ from src.logger import configure as configure_logging
 
 API_SPECS_PATH = 'openapi/api.spec.yaml'
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger('app')
 configure_logging(config)
 
 # asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())
