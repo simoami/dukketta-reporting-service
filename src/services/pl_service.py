@@ -39,8 +39,8 @@ class PLService:
         fiscal_offset = project.fiscal_start_month - 1 if project is not None else 0
         aggregate_offset = project_offset - fiscal_offset
 
-        offsets = [flow.start_period or 0 for flow in project_container.flows]
-        years_to_forecast = [get_forecast_length(flow) + ceil(offset / 12) + ceil(((flow.start_period or 0) + aggregate_offset) / 12) for flow, offset in zip(project_container.flows, offsets)]
+        offsets = [flow.start_offset or 0 for flow in project_container.flows]
+        years_to_forecast = [get_forecast_length(flow) + ceil(offset / 12) + ceil(((flow.start_offset or 0) + aggregate_offset) / 12) for flow, offset in zip(project_container.flows, offsets)]
         # at a minimum show one year column. looks more professional than just showing the report categories without period columns
         years_to_forecast = ceil(max(1, project_container.min_years, *(years_to_forecast or [0])))
 
@@ -305,7 +305,7 @@ class PLService:
 
         project = flow_container.project
         project_offset = parse_ymd(project.start_period).month - 1 if project is not None else 0 # python months are 1-based. so we substract 1.
-        flow_offset = flow.start_period or 0
+        flow_offset = flow.start_offset or 0
         fiscal_offset = project.fiscal_start_month - 1 if project is not None else 0
         aggregate_offset = project_offset + flow_offset - fiscal_offset
 
@@ -436,7 +436,7 @@ class PLService:
                 project_id=flow.project_id,
                 entity_id=flow.entity_id,
                 group_id=flow.group_id,
-                start_period=flow.start_period,
+                start_offset=flow.start_offset,
                 asset_useful_life=flow.asset_useful_life,
                 pricing=FlowPricing(
                     [float(loan_data.loan_amount)],
@@ -460,7 +460,7 @@ class PLService:
                 project_id=flow.project_id,
                 entity_id=flow.entity_id,
                 group_id=flow.group_id,
-                start_period=flow.start_period,
+                start_offset=flow.start_offset,
                 asset_useful_life=flow.asset_useful_life,
                 pricing=FlowPricing(
                     [float(x.monthly_installment - x.principal) for x in amort.schedule],
@@ -484,7 +484,7 @@ class PLService:
                 project_id=flow.project_id,
                 entity_id=flow.entity_id,
                 group_id=flow.group_id,
-                start_period=flow.start_period,
+                start_offset=flow.start_offset,
                 asset_useful_life=flow.asset_useful_life,
                 pricing=FlowPricing(
                     [float(x.principal) for x in amort.schedule],
@@ -593,6 +593,6 @@ class PLService:
 
 @memory.cache
 def get_pl_flow_report(flow, years_to_forecast):
-    offset = flow.start_period or 0
+    offset = flow.start_offset or 0
     flow_container = InputFlowContainer(min_years=years_to_forecast, flow=flow)
     return PLService.build_flow_report(flow_container, period='monthly', total_decimals=8, offset=offset)

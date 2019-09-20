@@ -268,7 +268,7 @@ def get_flow_report_labels(flow_container: InputFlowContainer, period: str, size
     flow = flow_container.flow
     project = flow_container.project
 
-    flow_offset = flow.start_period or 0
+    flow_offset = flow.start_offset or 0
     fiscal_offset = project.fiscal_start_month - 1 if project is not None else 0
     start_date = (parse_ymd(project.start_period) + relativedelta(months=flow_offset)) if project else None
 

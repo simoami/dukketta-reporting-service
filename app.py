@@ -1,8 +1,8 @@
 # from profiling.tracing import TracingProfiler
 
 from aiohttp import web
-import asyncio
-import uvloop
+# import asyncio
+# import uvloop
 import logging
 import connexion
 import os
