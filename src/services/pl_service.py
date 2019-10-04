@@ -82,8 +82,8 @@ class PLService:
 
         # 3. Generate report for each flow and aggregate totals
 
-        flow_reports = [get_pl_flow_report(flow, years_to_forecast) for flow in project_container.flows]
-        # flow_reports = Parallel(n_jobs=-1)(delayed(get_pl_flow_report)(flow, years_to_forecast) for flow in project_container.flows)
+        # flow_reports = [get_pl_flow_report(flow, years_to_forecast) for flow in project_container.flows]
+        flow_reports = Parallel(n_jobs=-1)(delayed(get_pl_flow_report)(flow, years_to_forecast) for flow in project_container.flows)
 
         for i, flow in enumerate(project_container.flows):
             flow_report = flow_reports[i]
