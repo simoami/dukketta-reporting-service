@@ -380,7 +380,7 @@ class BSService:
                 assets_subcategories['cash'].total = sum_lists(assets_subcategories['cash'].total, total)
                 category = find_create_group_tree(assets_subcategories['cash'], flow, total)
                 category.flows.append(
-                    ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, group_id=flow.group_id, total=total))
+                    ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
             if flow.type == 'inflow':
                 # receivable
                 total = round_list(total_receivable, total_decimals)
@@ -391,7 +391,7 @@ class BSService:
                     assets_subcategories['receivable'].total = sum_lists(assets_subcategories['receivable'].total, total)
                     category = find_create_group_tree(assets_subcategories['receivable'], flow, total)
                     category.flows.append(
-                        ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, group_id=flow.group_id, total=total))
+                        ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
                 # unearned
                 total = round_list(negate_list(total_unearned), total_decimals)
                 # TODO Make adding flows with no values an option
@@ -401,7 +401,7 @@ class BSService:
                     liabilities_subcategories['unearned'].total = sum_lists(liabilities_subcategories['unearned'].total, total)
                     category = find_create_group_tree(liabilities_subcategories['unearned'], flow, total)
                     category.flows.append(
-                        ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, group_id=flow.group_id, total=total))
+                        ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
                 # accrued-income
                 total = round_list(total_accrued_income, total_decimals)
                 # TODO Make adding flows with no values an option
@@ -411,7 +411,7 @@ class BSService:
                     assets_subcategories['accrued-income'].total = sum_lists(assets_subcategories['accrued-income'].total, total)
                     category = find_create_group_tree(assets_subcategories['accrued-income'], flow, total)
                     category.flows.append(
-                        ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, group_id=flow.group_id, total=total))
+                        ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
 
             else:
                 # payable
@@ -423,7 +423,7 @@ class BSService:
                     liabilities_subcategories['payable'].total = sum_lists(liabilities_subcategories['payable'].total, total)
                     category = find_create_group_tree(liabilities_subcategories['payable'], flow, total)
                     category.flows.append(
-                        ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, group_id=flow.group_id, total=total))
+                        ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
                 # prepaid-expenses or capitalized asset
                 # TODO Make adding flows with no values an option
                 if True:
@@ -436,13 +436,13 @@ class BSService:
                     target_subcategory.total = sum_lists(target_subcategory.total, total)
                     category = find_create_group_tree(target_subcategory, flow, total)
                     category.flows.append(
-                        ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, group_id=flow.group_id, total=total))
+                        ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
                 # # accumulated-depreciation
                 # total = round_list(negate_list(total_depreciation_cumul), total_decimals)
                 # assets_subcategories['accumulated-depreciation'].raw_total = negate_list(total_depreciation_cumul)
                 # assets_subcategories['accumulated-depreciation'].total = total
                 # assets_subcategories['accumulated-depreciation'].flows.append(
-                #     ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, group_id=flow.group_id, total=total))
+                #     ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
                 # accrued-expense
                 # TODO Make adding flows with no values an option
                 if True:
@@ -452,7 +452,7 @@ class BSService:
                     liabilities_subcategories['accrued-expense'].total = sum_lists(liabilities_subcategories['accrued-expense'].total, total)
                     category = find_create_group_tree(liabilities_subcategories['accrued-expense'], flow, total)
                     category.flows.append(
-                        ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, group_id=flow.group_id, total=total))
+                        ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
 
             # apply intermediary retained earnings total to selected category
 
@@ -473,7 +473,7 @@ class BSService:
                         target_subcategory.raw_total = sum_lists(target_subcategory.raw_total, raw_total)
                         target_subcategory.total = sum_lists(target_subcategory.total, total)
                         category = find_create_group_tree(target_subcategory, flow, total)
-                        category.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, group_id=flow.group_id, total=total))
+                        category.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
 
         if flow.type == 'loan':
             loan_data = flow.loan_data
@@ -492,8 +492,6 @@ class BSService:
                 id=flow.id,
                 name="{0} - Loan".format(flow.name),
                 type='inflow',
-                project_id=flow.project_id,
-                entity_id=flow.entity_id,
                 group_id=flow.group_id,
                 start_offset=flow.start_offset,
                 asset_useful_life=flow.asset_useful_life,
@@ -509,15 +507,12 @@ class BSService:
                 profit_loss='none',
                 profit_loss_subcategory=None,
                 cash_flow='financing',
-                entity=flow.entity,
                 group=flow.group
             )
             interest_flow = Flow(
                 id=flow.id,
                 name="{0} - Interest".format(flow.name),
                 type='outflow',
-                project_id=flow.project_id,
-                entity_id=flow.entity_id,
                 group_id=flow.group_id,
                 start_offset=flow.start_offset,
                 asset_useful_life=flow.asset_useful_life,
@@ -533,15 +528,12 @@ class BSService:
                 profit_loss='indirect',
                 profit_loss_subcategory='interest-expense',
                 cash_flow=flow.cash_flow,
-                entity=flow.entity,
                 group=flow.group
             )
             principal_flow = Flow(
                 id=flow.id,
                 name="{0} - Principal".format(flow.name),
                 type='outflow',
-                project_id=flow.project_id,
-                entity_id=flow.entity_id,
                 group_id=flow.group_id,
                 start_offset=flow.start_offset,
                 asset_useful_life=flow.asset_useful_life,
@@ -557,7 +549,6 @@ class BSService:
                 profit_loss='none',
                 profit_loss_subcategory=None,
                 cash_flow='financing',
-                entity=flow.entity,
                 group=flow.group
             )
             do_flow_calcs(loan_flow, offset)

@@ -82,8 +82,8 @@ class PLService:
 
         # 3. Generate report for each flow and aggregate totals
 
-        # flow_reports = [get_pl_flow_report(flow, years_to_forecast) for flow in project_container.flows]
-        flow_reports = Parallel(n_jobs=-1)(delayed(get_pl_flow_report)(flow, years_to_forecast) for flow in project_container.flows)
+        flow_reports = [get_pl_flow_report(flow, years_to_forecast) for flow in project_container.flows]
+        # flow_reports = Parallel(n_jobs=-1)(delayed(get_pl_flow_report)(flow, years_to_forecast) for flow in project_container.flows)
 
         for i, flow in enumerate(project_container.flows):
             flow_report = flow_reports[i]
@@ -383,7 +383,7 @@ class PLService:
                         subcategory.total = sum_lists(subcategory.total, total)
                     category.total = sum_lists(category.total, total)
                     group = find_create_group_tree(line_item, flow, total)
-                    group.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, group_id=flow.group_id, total=total))
+                    group.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
 
             if flow.profit_loss != 'none' and flow.profit_loss_subcategory:
 
@@ -433,8 +433,6 @@ class PLService:
                 id=flow.id,
                 name="{0} - Loan".format(flow.name),
                 type='inflow',
-                project_id=flow.project_id,
-                entity_id=flow.entity_id,
                 group_id=flow.group_id,
                 start_offset=flow.start_offset,
                 asset_useful_life=flow.asset_useful_life,
@@ -450,15 +448,12 @@ class PLService:
                 profit_loss='none',
                 profit_loss_subcategory=None,
                 cash_flow='financing',
-                entity=flow.entity,
                 group=flow.group
             )
             interest_flow = Flow(
                 id=flow.id,
                 name="{0} - Interest".format(flow.name),
                 type='outflow',
-                project_id=flow.project_id,
-                entity_id=flow.entity_id,
                 group_id=flow.group_id,
                 start_offset=flow.start_offset,
                 asset_useful_life=flow.asset_useful_life,
@@ -474,15 +469,12 @@ class PLService:
                 profit_loss='indirect',
                 profit_loss_subcategory='interest-expense',
                 cash_flow='operating',
-                entity=flow.entity,
                 group=flow.group
             )
             principal_flow = Flow(
                 id=flow.id,
                 name="{0} - Principal".format(flow.name),
                 type='outflow',
-                project_id=flow.project_id,
-                entity_id=flow.entity_id,
                 group_id=flow.group_id,
                 start_offset=flow.start_offset,
                 asset_useful_life=flow.asset_useful_life,
@@ -498,7 +490,6 @@ class PLService:
                 profit_loss='none',
                 profit_loss_subcategory=None,
                 cash_flow='financing',
-                entity=flow.entity,
                 group=flow.group
             )
             do_flow_calcs(loan_flow, offset)

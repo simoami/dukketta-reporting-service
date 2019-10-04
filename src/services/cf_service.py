@@ -334,7 +334,7 @@ class CFService:
                     target_subcategory.total = sum_lists(target_subcategory.total, total)
                     target_category.total = sum_lists(target_category.total, total)
                     category = find_create_group_tree(target_subcategory, flow, total)
-                    category.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, group_id=flow.group_id, total=total))
+                    category.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
 
         if flow.type == 'loan':
             loan_data = flow.loan_data
@@ -353,8 +353,6 @@ class CFService:
                 id=flow.id,
                 name="{0} - Loan".format(flow.name),
                 type='inflow',
-                project_id=flow.project_id,
-                entity_id=flow.entity_id,
                 group_id=flow.group_id,
                 start_offset=flow.start_offset,
                 asset_useful_life=flow.asset_useful_life,
@@ -370,15 +368,12 @@ class CFService:
                 profit_loss='none',
                 profit_loss_subcategory=None,
                 cash_flow='financing',
-                entity=flow.entity,
                 group=flow.group
             )
             interest_flow = Flow(
                 id=flow.id,
                 name="{0} - Interest".format(flow.name),
                 type='outflow',
-                project_id=flow.project_id,
-                entity_id=flow.entity_id,
                 group_id=flow.group_id,
                 start_offset=flow.start_offset,
                 asset_useful_life=flow.asset_useful_life,
@@ -394,15 +389,12 @@ class CFService:
                 profit_loss='indirect',
                 profit_loss_subcategory='interest-expense',
                 cash_flow='operating',
-                entity=flow.entity,
                 group=flow.group
             )
             principal_flow = Flow(
                 id=flow.id,
                 name="{0} - Principal".format(flow.name),
                 type='outflow',
-                project_id=flow.project_id,
-                entity_id=flow.entity_id,
                 group_id=flow.group_id,
                 start_offset=flow.start_offset,
                 asset_useful_life=flow.asset_useful_life,
@@ -418,7 +410,6 @@ class CFService:
                 profit_loss='none',
                 profit_loss_subcategory=None,
                 cash_flow='financing',
-                entity=flow.entity,
                 group=flow.group
             )
             do_flow_calcs(loan_flow, offset)

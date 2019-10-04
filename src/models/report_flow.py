@@ -8,8 +8,6 @@ class ReportFlow(BaseModel):
         'id': str,
         'name': str,
         'type': str,
-        'project_id': str,
-        'entity_id': str,
         'group_id': str,
         'total': List[float]
     }
@@ -18,20 +16,16 @@ class ReportFlow(BaseModel):
         'id': 'id',
         'name': 'name',
         'type': 'type',
-        'project_id': 'projectId',
-        'entity_id': 'entityId',
         'group_id': 'groupId',
         'total': 'total'
     }
 
-    def __init__(self, id=None, name=None, type=None, project_id=None, entity_id=None, group_id=None, total=None):
+    def __init__(self, id=None, name=None, type=None, group_id=None, total=None):
         """ReportFlow - a model defined in Swagger"""
 
         self._id = None
         self._name = None
         self._type = None
-        self._project_id = None
-        self._entity_id = None
         self._group_id = None
         self._total = []
         self.discriminator = None
@@ -42,10 +36,6 @@ class ReportFlow(BaseModel):
             self.name = name
         if type is not None:
             self.type = type
-        if project_id is not None:
-            self.project_id = project_id
-        if entity_id is not None:
-            self.entity_id = entity_id
         if group_id is not None:
             self.group_id = group_id
         if total is not None:
@@ -119,22 +109,6 @@ class ReportFlow(BaseModel):
             )
 
         self._type = type
-
-    @property
-    def project_id(self):
-        return self._project_id
-
-    @project_id.setter
-    def project_id(self, project_id):
-        self._project_id = project_id
-
-    @property
-    def entity_id(self):
-        return self._entity_id
-
-    @entity_id.setter
-    def entity_id(self, entity_id):
-        self._entity_id = entity_id
 
     @property
     def group_id(self):

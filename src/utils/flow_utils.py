@@ -218,16 +218,16 @@ def zero_list(period: str, years_to_forecast: int):
 
 
 def find_create_group_tree(category, flow: Flow, total: list):
-    entity = find_by_id(category.items, flow.entity_id)
+    entity = find_by_id(category.items, flow.group.entity.id)
     if entity is None:
-        entity = ReportEntity(id=flow.entity_id, title=flow.entity.name if flow.entity else 'Untitled Entity', project_id=flow.project_id, total=total)
+        entity = ReportEntity(id=flow.group.entity.id, title=flow.group.entity.name if flow.group.entity else 'Untitled Entity', project_id=flow.group.entity.project_id, total=total)
         category.items.append(entity)
     else:
         entity.total = sum_lists(entity.total, total)
 
     group = find_by_id(entity.items, flow.group_id)
     if group is None:
-        group = ReportGroup(id=flow.group_id, title=flow.group.name if flow.group else 'Untitled Group', entity_id=flow.entity_id, total=total)
+        group = ReportGroup(id=flow.group_id, title=flow.group.name if flow.group else 'Untitled Group', entity_id=flow.group.entity.id, total=total)
         entity.items.append(group)
     else:
         group.total = sum_lists(group.total, total)

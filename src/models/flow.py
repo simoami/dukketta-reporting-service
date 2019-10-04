@@ -1,7 +1,6 @@
 from typing import List
 
 from .base import BaseModel
-from .entity import Entity
 from .group import Group
 from .loan_data import LoanData
 
@@ -83,8 +82,6 @@ class Flow(BaseModel):
         'id': str,
         'name': str,
         'type': str,
-        'project_id': str,
-        'entity_id': str,
         'group_id': str,
         'start_offset': int,
         'asset_useful_life': int,
@@ -96,7 +93,6 @@ class Flow(BaseModel):
         'pricing': FlowPricing,
         'forecast': FlowForecast,
         'seasonality': List[float],
-        'entity': Entity,
         'group': Group,
         'loan_data': LoanData
     }
@@ -105,8 +101,6 @@ class Flow(BaseModel):
         'id': 'id',
         'name': 'name',
         'type': 'type',
-        'project_id': 'projectId',
-        'entity_id': 'entityId',
         'group_id': 'groupId',
         'start_offset': 'startOffset',
         'asset_useful_life': 'assetUsefulLife',
@@ -118,7 +112,6 @@ class Flow(BaseModel):
         'pricing': 'pricing',
         'forecast': 'forecast',
         'seasonality': 'seasonality',
-        'entity': 'entity',
         'group': 'group',
         'loan_data': 'loanData'
     }
@@ -136,14 +129,12 @@ class Flow(BaseModel):
     # _forecast: FlowForecast
     # _seasonality: List[float]
 
-    def __init__(self, id=None, name=None, type=None, project_id=None, entity_id=None, group_id=None, start_offset=None, asset_useful_life=None, pricing=None, forecast=None, seasonality=None, balance_sheet=None,
-                 balance_sheet_subcategory=None, profit_loss=None, profit_loss_subcategory=None, cash_flow=None, entity=None, group=None, loan_data=None):
+    def __init__(self, id=None, name=None, type=None, group_id=None, start_offset=None, asset_useful_life=None, pricing=None, forecast=None, seasonality=None, balance_sheet=None,
+                 balance_sheet_subcategory=None, profit_loss=None, profit_loss_subcategory=None, cash_flow=None, group=None, loan_data=None):
 
         self._id = None
         self._name = None
         self._type = None
-        self._project_id = None
-        self._entity_id = None
         self._group_id = None
         self._start_offset = None
         self._asset_useful_life = None
@@ -157,7 +148,6 @@ class Flow(BaseModel):
         self._forecast = FlowForecast()
         self._seasonality = []
 
-        self._entity = None
         self._group = None
         self._loan_data = None
 
@@ -167,10 +157,6 @@ class Flow(BaseModel):
             self.name = name
         if type is not None:
             self.type = type
-        if project_id is not None:
-            self.project_id = project_id
-        if entity_id is not None:
-            self.entity_id = entity_id
         if group_id is not None:
             self.group_id = group_id
         if start_offset is not None:
@@ -193,8 +179,6 @@ class Flow(BaseModel):
             self.forecast = forecast
         if seasonality is not None:
             self.seasonality = seasonality
-        if entity is not None:
-            self.entity = entity
         if group is not None:
             self.group = group
         if loan_data is not None:
@@ -253,22 +237,6 @@ class Flow(BaseModel):
             )
 
         self._type = type
-
-    @property
-    def project_id(self) -> str:
-        return self._project_id
-
-    @project_id.setter
-    def project_id(self, project_id: str):
-        self._project_id = project_id
-
-    @property
-    def entity_id(self) -> str:
-        return self._entity_id
-
-    @entity_id.setter
-    def entity_id(self, entity_id: str):
-        self._entity_id = entity_id
 
     @property
     def group_id(self) -> str:
@@ -398,14 +366,6 @@ class Flow(BaseModel):
     @seasonality.setter
     def seasonality(self, seasonality):
         self._seasonality = seasonality
-
-    @property
-    def entity(self):
-        return self._entity
-
-    @entity.setter
-    def entity(self, entity):
-        self._entity = entity
 
     @property
     def group(self):

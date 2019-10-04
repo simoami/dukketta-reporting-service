@@ -1,4 +1,5 @@
 from .base import BaseModel
+from .entity import Entity
 
 
 class Group(BaseModel):
@@ -7,22 +8,25 @@ class Group(BaseModel):
         'id': str,
         'name': str,
         'start_period': int,
-        'sort_order': int
+        'sort_order': int,
+        'entity': Entity
     }
 
     attribute_map = {
         'id': 'id',
         'name': 'name',
         'start_period': 'startPeriod',
-        'sort_order': 'sortOrder'
+        'sort_order': 'sortOrder',
+        'entity': 'entity'
     }
 
-    def __init__(self, id=None, name=None, start_period=None, sort_order=None):
+    def __init__(self, id=None, name=None, start_period=None, sort_order=None, entity=None):
 
         self._id = None
         self._name = None
         self._start_period = None
         self._sort_order = None
+        self._entity = None
 
         if id is not None:
             self.id = id
@@ -32,6 +36,8 @@ class Group(BaseModel):
             self.start_period = start_period
         if sort_order is not None:
             self.sort_order = sort_order
+        if entity is not None:
+            self.entity = entity
 
     @property
     def id(self):
@@ -90,3 +96,11 @@ class Group(BaseModel):
     @sort_order.setter
     def sort_order(self, sort_order):
         self._sort_order = sort_order
+
+    @property
+    def entity(self):
+        return self._entity
+
+    @entity.setter
+    def entity(self, entity):
+        self._entity = entity
