@@ -25,6 +25,10 @@ spec:
         env:
         # - name: PORT
         #   value: "80"
+        volumeMounts:
+          - mountPath: /cache
+            name: cache-volume
+
         ports:
         - containerPort: 8080
           protocol: TCP
@@ -41,6 +45,9 @@ spec:
           limits:
             cpu: 1000m
             memory: 512Mi
+      volumes:
+        - name: cache-volume
+          emptyDir: {}
 ---
 kind: Service
 apiVersion: v1

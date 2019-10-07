@@ -1,7 +1,7 @@
 from pythonjsonlogger import jsonlogger
 from logging.config import dictConfig
 import src.utils.context as context
-
+import logging
 
 class TxnJsonFormatter(jsonlogger.JsonFormatter):
 
@@ -19,7 +19,7 @@ def configure(config):
         'formatters': {
             'json': {
                 '()': TxnJsonFormatter,
-                'fmt': '%(levelname)s %(transaction_id)s %(type)s %(asctime)s %(message)s'
+                'fmt': '%(levelname)s %(name)s %(transaction_id)s %(type)s %(asctime)s %(message)s'
             },
         },
         'handlers': {
@@ -28,6 +28,10 @@ def configure(config):
                 'formatter': 'json',
                 'class': 'logging.StreamHandler',
             },
+        },
+        'root': {
+            'handlers': ['console'],
+            'level': config.log_level,
         },
         'loggers': {
             'app': {
@@ -39,4 +43,6 @@ def configure(config):
     }
 
     dictConfig(log_config)
+    logging.getLogger('joblib').setLevel(logging.DEBUG)
+
 

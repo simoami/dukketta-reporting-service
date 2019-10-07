@@ -768,10 +768,6 @@ definitions:
         - inflow
         - outflow
         - loan
-      projectId:
-        type: string
-      entityId:
-        type: string
       groupId:
         type: string
       assetUsefulLife:

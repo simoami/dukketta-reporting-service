@@ -1,4 +1,4 @@
-from aiohttp import web
+# from aiohttp import web
 from aiohttp.web import Response, json_response
 
 from src.services.flow_service import FlowService
@@ -10,9 +10,9 @@ class Api:
 
     _flow_service: FlowService
 
-    def __init__(self, pool):
+    def __init__(self):
 
-        self._flow_service = FlowService(pool=pool)
+        self._flow_service = FlowService()
 
     # Healthcheck endpoint
     # def add_healthcheck(self, app):

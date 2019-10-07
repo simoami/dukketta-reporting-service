@@ -1,7 +1,6 @@
 from time import time
 from math import ceil
 import os
-import sys
 import logging
 from src.utils.common import find_by_id, parse_ymd
 from src.utils.flow_utils import \
@@ -24,17 +23,17 @@ from src.utils.flow_utils import \
 from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, ReportOutputItem, ReportFlow, Flow, \
     FlowPricing
 from src.services.amortization import generate_payment_schedule
-from src.services.cache_service import CacheService
+# from src.services.cache_service import CacheService
 from src.utils.flow_utils import get_project_report_labels, get_flow_report_labels
+from joblib import Parallel, delayed, Memory
 
-logger = logging.getLogger(__name__)
-_pool = None
+cachedir = '/cache'
+memory = Memory(cachedir=cachedir, verbose=0)
+
+logger = logging.getLogger('app.services.bs_service')
 
 
 class BSService:
-
-    def __init__(self, pool):
-        self._pool = pool
 
     def build_project_report(self, project_container: InputProjectContainer, period: str) -> ReportOutput:
 
@@ -45,8 +44,8 @@ class BSService:
         fiscal_offset = project.fiscal_start_month - 1 if project is not None else 0
         snapshot_offset = project_offset - fiscal_offset
 
-        offsets = [flow.start_period or 0 for flow in project_container.flows]
-        years_to_forecast = [get_forecast_length(flow) + ceil(offset / 12) + ceil(((flow.start_period or 0) + snapshot_offset) / 12) for flow, offset in zip(project_container.flows, offsets)]
+        offsets = [flow.start_offset or 0 for flow in project_container.flows]
+        years_to_forecast = [get_forecast_length(flow) + ceil(offset / 12) + ceil(((flow.start_offset or 0) + snapshot_offset) / 12) for flow, offset in zip(project_container.flows, offsets)]
         # at a minimum show one year column. looks more professional than just showing the report categories without period columns
         years_to_forecast = ceil(max(1, project_container.min_years, *(years_to_forecast or [0])))
 
@@ -76,14 +75,14 @@ class BSService:
 
         # 3. Generate report for each flow and aggregate totals
 
-        # flow_reports = self._pool.starmap(get_flow_report, [(flow, years_to_forecast) for flow in project_container.flows])
-        flow_reports = [get_flow_report(flow, years_to_forecast) for flow in project_container.flows]
+        # flow_reports = [get_flow_report(flow, years_to_forecast) for flow in project_container.flows]
+        flow_reports = Parallel(n_jobs=-1)(delayed(get_bs_flow_report)(flow, years_to_forecast) for flow in project_container.flows)
 
         for i, flow in enumerate(project_container.flows):
             # for flow in project_container.flows:
 
             # determine project to flow date offset
-            # offset = flow.start_period or 0
+            # offset = flow.start_offset or 0
 
             # flow_container = InputFlowContainer(min_years=years_to_forecast, flow=flow)
             # get all monthly periods
@@ -243,7 +242,7 @@ class BSService:
 
         project = flow_container.project
         project_offset = parse_ymd(project.start_period).month - 1 if project is not None else 0 # python months are 1-based. so we substract 1.
-        flow_offset = flow.start_period or 0
+        flow_offset = flow.start_offset or 0
         fiscal_offset = project.fiscal_start_month - 1 if project is not None else 0
         snapshot_offset = project_offset + flow_offset - fiscal_offset
 
@@ -252,9 +251,9 @@ class BSService:
         zero_total = zero_list(period, years_to_forecast)
         data_labels = get_flow_report_labels(flow_container, period, len(zero_total))
 
-        cached = CacheService.get_flow_report(flow_container, report_type='bs', period=period, total_decimals=total_decimals, offset=offset)
-        if cached:
-            return ReportOutput(data=cached, data_labels=data_labels, duration=round((time() - start) * 1000))
+        # cached = CacheService.get_flow_report(flow_container, report_type='bs', period=period, total_decimals=total_decimals, offset=offset)
+        # if cached:
+        #     return ReportOutput(data=cached, data_labels=data_labels, duration=round((time() - start) * 1000))
 
         # 1. initialize the report components (categories and subcategories and zero totals)
 
@@ -381,7 +380,7 @@ class BSService:
                 assets_subcategories['cash'].total = sum_lists(assets_subcategories['cash'].total, total)
                 category = find_create_group_tree(assets_subcategories['cash'], flow, total)
                 category.flows.append(
-                    ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, group_id=flow.group_id, total=total))
+                    ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
             if flow.type == 'inflow':
                 # receivable
                 total = round_list(total_receivable, total_decimals)
@@ -392,7 +391,7 @@ class BSService:
                     assets_subcategories['receivable'].total = sum_lists(assets_subcategories['receivable'].total, total)
                     category = find_create_group_tree(assets_subcategories['receivable'], flow, total)
                     category.flows.append(
-                        ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, group_id=flow.group_id, total=total))
+                        ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
                 # unearned
                 total = round_list(negate_list(total_unearned), total_decimals)
                 # TODO Make adding flows with no values an option
@@ -402,7 +401,7 @@ class BSService:
                     liabilities_subcategories['unearned'].total = sum_lists(liabilities_subcategories['unearned'].total, total)
                     category = find_create_group_tree(liabilities_subcategories['unearned'], flow, total)
                     category.flows.append(
-                        ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, group_id=flow.group_id, total=total))
+                        ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
                 # accrued-income
                 total = round_list(total_accrued_income, total_decimals)
                 # TODO Make adding flows with no values an option
@@ -412,7 +411,7 @@ class BSService:
                     assets_subcategories['accrued-income'].total = sum_lists(assets_subcategories['accrued-income'].total, total)
                     category = find_create_group_tree(assets_subcategories['accrued-income'], flow, total)
                     category.flows.append(
-                        ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, group_id=flow.group_id, total=total))
+                        ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
 
             else:
                 # payable
@@ -424,7 +423,7 @@ class BSService:
                     liabilities_subcategories['payable'].total = sum_lists(liabilities_subcategories['payable'].total, total)
                     category = find_create_group_tree(liabilities_subcategories['payable'], flow, total)
                     category.flows.append(
-                        ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, group_id=flow.group_id, total=total))
+                        ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
                 # prepaid-expenses or capitalized asset
                 # TODO Make adding flows with no values an option
                 if True:
@@ -437,13 +436,13 @@ class BSService:
                     target_subcategory.total = sum_lists(target_subcategory.total, total)
                     category = find_create_group_tree(target_subcategory, flow, total)
                     category.flows.append(
-                        ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, group_id=flow.group_id, total=total))
+                        ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
                 # # accumulated-depreciation
                 # total = round_list(negate_list(total_depreciation_cumul), total_decimals)
                 # assets_subcategories['accumulated-depreciation'].raw_total = negate_list(total_depreciation_cumul)
                 # assets_subcategories['accumulated-depreciation'].total = total
                 # assets_subcategories['accumulated-depreciation'].flows.append(
-                #     ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, group_id=flow.group_id, total=total))
+                #     ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
                 # accrued-expense
                 # TODO Make adding flows with no values an option
                 if True:
@@ -453,7 +452,7 @@ class BSService:
                     liabilities_subcategories['accrued-expense'].total = sum_lists(liabilities_subcategories['accrued-expense'].total, total)
                     category = find_create_group_tree(liabilities_subcategories['accrued-expense'], flow, total)
                     category.flows.append(
-                        ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, group_id=flow.group_id, total=total))
+                        ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
 
             # apply intermediary retained earnings total to selected category
 
@@ -474,7 +473,7 @@ class BSService:
                         target_subcategory.raw_total = sum_lists(target_subcategory.raw_total, raw_total)
                         target_subcategory.total = sum_lists(target_subcategory.total, total)
                         category = find_create_group_tree(target_subcategory, flow, total)
-                        category.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, group_id=flow.group_id, total=total))
+                        category.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
 
         if flow.type == 'loan':
             loan_data = flow.loan_data
@@ -493,10 +492,8 @@ class BSService:
                 id=flow.id,
                 name="{0} - Loan".format(flow.name),
                 type='inflow',
-                project_id=flow.project_id,
-                entity_id=flow.entity_id,
                 group_id=flow.group_id,
-                start_period=flow.start_period,
+                start_offset=flow.start_offset,
                 asset_useful_life=flow.asset_useful_life,
                 pricing=FlowPricing(
                     [float(loan_data.loan_amount)],
@@ -510,17 +507,14 @@ class BSService:
                 profit_loss='none',
                 profit_loss_subcategory=None,
                 cash_flow='financing',
-                entity=flow.entity,
                 group=flow.group
             )
             interest_flow = Flow(
                 id=flow.id,
                 name="{0} - Interest".format(flow.name),
                 type='outflow',
-                project_id=flow.project_id,
-                entity_id=flow.entity_id,
                 group_id=flow.group_id,
-                start_period=flow.start_period,
+                start_offset=flow.start_offset,
                 asset_useful_life=flow.asset_useful_life,
                 pricing=FlowPricing(
                     [float(x.monthly_installment - x.principal) for x in amort.schedule],
@@ -534,17 +528,14 @@ class BSService:
                 profit_loss='indirect',
                 profit_loss_subcategory='interest-expense',
                 cash_flow=flow.cash_flow,
-                entity=flow.entity,
                 group=flow.group
             )
             principal_flow = Flow(
                 id=flow.id,
                 name="{0} - Principal".format(flow.name),
                 type='outflow',
-                project_id=flow.project_id,
-                entity_id=flow.entity_id,
                 group_id=flow.group_id,
-                start_period=flow.start_period,
+                start_offset=flow.start_offset,
                 asset_useful_life=flow.asset_useful_life,
                 pricing=FlowPricing(
                     [float(x.principal) for x in amort.schedule],
@@ -558,7 +549,6 @@ class BSService:
                 profit_loss='none',
                 profit_loss_subcategory=None,
                 cash_flow='financing',
-                entity=flow.entity,
                 group=flow.group
             )
             do_flow_calcs(loan_flow, offset)
@@ -670,12 +660,12 @@ class BSService:
         }
         return mapping
 
-
-def get_flow_report(flow, years_to_forecast):
-    sys.stdout = open(str(os.getpid()) + ".out", "a")
-    sys.stderr = open(str(os.getpid()) + "_error.out", "a")
-    print('stdout initialized')
-    offset = flow.start_period or 0
+@memory.cache
+def get_bs_flow_report(flow, years_to_forecast):
+    # sys.stdout = open(str(os.getpid()) + ".out", "a")
+    # sys.stderr = open(str(os.getpid()) + "_error.out", "a")
+    # print('stdout initialized')
+    offset = flow.start_offset or 0
     flow_container = InputFlowContainer(min_years=years_to_forecast, flow=flow)
-    logger.info('Processing flow %s with process id: %', flow.name, os.getpid())
+    logger.debug('Processing flow %s with process id: %s', flow.name, os.getpid())
     return BSService.build_flow_report(flow_container, period='monthly', total_decimals=8, offset=offset)

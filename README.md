@@ -32,7 +32,7 @@ The goal of this project is:
 
 4. To start a webserver for local development:
     ```bash
-    python .
+    python app.py
     ```
     
 5. Alternatively, to run multiple processes with gunicorn:

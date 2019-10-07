@@ -18,15 +18,18 @@ from src.utils.flow_utils import \
 from src.models import InputProjectContainer, InputFlowContainer, ReportOutput, ReportOutputItem, ReportFlow, Flow, \
     FlowPricing
 from src.services.amortization import generate_payment_schedule
-from src.services.cache_service import CacheService
+# from src.services.cache_service import CacheService
 from src.utils.flow_utils import get_project_report_labels, get_flow_report_labels
+from joblib import Parallel, delayed, Memory
+import logging
+
+cachedir = '/cache'
+memory = Memory(cachedir=cachedir, verbose=0)
+
+logger = logging.getLogger('app.services.cf_service')
 
 
 class CFService:
-
-    def __init__(self, pool):
-        self._pool = pool
-
 
     @staticmethod
     def cf_balances(change):
@@ -52,8 +55,8 @@ class CFService:
         fiscal_offset = project.fiscal_start_month - 1 if project is not None else 0
         aggregate_offset = project_offset - fiscal_offset
 
-        offsets = [flow.start_period or 0 for flow in project_container.flows]
-        years_to_forecast = [get_forecast_length(flow) + ceil(offset / 12) + ceil(((flow.start_period or 0) + aggregate_offset) / 12) for flow, offset in zip(project_container.flows, offsets)]
+        offsets = [flow.start_offset or 0 for flow in project_container.flows]
+        years_to_forecast = [get_forecast_length(flow) + ceil(offset / 12) + ceil(((flow.start_offset or 0) + aggregate_offset) / 12) for flow, offset in zip(project_container.flows, offsets)]
         # at a minimum show one year column. looks more professional than just showing the report categories without period columns
         years_to_forecast = ceil(max(1, project_container.min_years, *(years_to_forecast or [0])))
 
@@ -83,11 +86,11 @@ class CFService:
 
         # 3. Generate report for each flow and aggregate totals
 
-        # flow_reports = self._pool.starmap(get_flow_report, [(flow, years_to_forecast) for flow in project_container.flows])
-        flow_reports = [get_flow_report(flow, years_to_forecast) for flow in project_container.flows]
+        # flow_reports = [get_flow_report(flow, years_to_forecast) for flow in project_container.flows]
+        flow_reports = Parallel(n_jobs=-1)(delayed(get_cf_flow_report)(flow, years_to_forecast) for flow in project_container.flows)
 
         for i, flow in enumerate(project_container.flows):
-            offset = flow.start_period or 0
+            offset = flow.start_offset or 0
             flow_report = flow_reports[i]
             flow_report_operating = find_by_id(flow_report.data, 'operating')
             flow_report_investing = find_by_id(flow_report.data, 'investing')
@@ -247,13 +250,13 @@ class CFService:
 
         start = time()
         flow = flow_container.flow
-        cached = CacheService.get_flow_report(flow_container, report_type='bs', period=period, total_decimals=total_decimals, offset=offset)
-        if cached:
-            return ReportOutput(data=cached, duration=round((time() - start) * 1000))
+        # cached = CacheService.get_flow_report(flow_container, report_type='bs', period=period, total_decimals=total_decimals, offset=offset)
+        # if cached:
+        #     return ReportOutput(data=cached, duration=round((time() - start) * 1000))
 
         project = flow_container.project
         project_offset = parse_ymd(project.start_period).month - 1 if project is not None else 0 # python months are 1-based. so we substract 1.
-        flow_offset = flow.start_period or 0
+        flow_offset = flow.start_offset or 0
         fiscal_offset = project.fiscal_start_month - 1 if project is not None else 0
         aggregate_offset = project_offset + flow_offset - fiscal_offset
 
@@ -331,7 +334,7 @@ class CFService:
                     target_subcategory.total = sum_lists(target_subcategory.total, total)
                     target_category.total = sum_lists(target_category.total, total)
                     category = find_create_group_tree(target_subcategory, flow, total)
-                    category.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, project_id=flow.project_id, entity_id=flow.entity_id, group_id=flow.group_id, total=total))
+                    category.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
 
         if flow.type == 'loan':
             loan_data = flow.loan_data
@@ -350,10 +353,8 @@ class CFService:
                 id=flow.id,
                 name="{0} - Loan".format(flow.name),
                 type='inflow',
-                project_id=flow.project_id,
-                entity_id=flow.entity_id,
                 group_id=flow.group_id,
-                start_period=flow.start_period,
+                start_offset=flow.start_offset,
                 asset_useful_life=flow.asset_useful_life,
                 pricing=FlowPricing(
                     [float(loan_data.loan_amount)],
@@ -367,17 +368,14 @@ class CFService:
                 profit_loss='none',
                 profit_loss_subcategory=None,
                 cash_flow='financing',
-                entity=flow.entity,
                 group=flow.group
             )
             interest_flow = Flow(
                 id=flow.id,
                 name="{0} - Interest".format(flow.name),
                 type='outflow',
-                project_id=flow.project_id,
-                entity_id=flow.entity_id,
                 group_id=flow.group_id,
-                start_period=flow.start_period,
+                start_offset=flow.start_offset,
                 asset_useful_life=flow.asset_useful_life,
                 pricing=FlowPricing(
                     [float(x.monthly_installment - x.principal) for x in amort.schedule],
@@ -391,17 +389,14 @@ class CFService:
                 profit_loss='indirect',
                 profit_loss_subcategory='interest-expense',
                 cash_flow='operating',
-                entity=flow.entity,
                 group=flow.group
             )
             principal_flow = Flow(
                 id=flow.id,
                 name="{0} - Principal".format(flow.name),
                 type='outflow',
-                project_id=flow.project_id,
-                entity_id=flow.entity_id,
                 group_id=flow.group_id,
-                start_period=flow.start_period,
+                start_offset=flow.start_offset,
                 asset_useful_life=flow.asset_useful_life,
                 pricing=FlowPricing(
                     [float(x.principal) for x in amort.schedule],
@@ -415,7 +410,6 @@ class CFService:
                 profit_loss='none',
                 profit_loss_subcategory=None,
                 cash_flow='financing',
-                entity=flow.entity,
                 group=flow.group
             )
             do_flow_calcs(loan_flow, offset)
@@ -503,8 +497,8 @@ class CFService:
         }
         return mapping
 
-
-def get_flow_report(flow, years_to_forecast):
-    offset = flow.start_period or 0
+@memory.cache
+def get_cf_flow_report(flow, years_to_forecast):
+    offset = flow.start_offset or 0
     flow_container = InputFlowContainer(min_years=years_to_forecast, flow=flow)
     return CFService.build_flow_report(flow_container, period='monthly', total_decimals=8, offset=offset)

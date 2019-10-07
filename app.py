@@ -1,8 +1,8 @@
 # from profiling.tracing import TracingProfiler
 
 from aiohttp import web
-import asyncio
-import uvloop
+# import asyncio
+# import uvloop
 import logging
 import connexion
 import os
@@ -15,7 +15,7 @@ from src.logger import configure as configure_logging
 
 API_SPECS_PATH = 'openapi/api.spec.yaml'
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger('app')
 configure_logging(config)
 
 # asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())
@@ -39,7 +39,7 @@ connexion_app = connexion.AioHttpApp(__name__,
                            },
                            )
 # api = Api(pool)
-api = Api(None)
+api = Api()
 
 _api = connexion_app.add_api(os.path.join(os.getcwd(), API_SPECS_PATH),
                     base_path='/api',
