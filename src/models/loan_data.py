@@ -14,6 +14,7 @@ class LoanData(BaseModel):
         'extra_payment': Decimal,
         'final_amount': Decimal,
         'interest_only_period': int,
+        'process_as_funding': bool
     }
     attribute_map = {
         'loan_type': 'loanType',
@@ -24,11 +25,12 @@ class LoanData(BaseModel):
         'compound_frequency': 'compoundFrequency',
         'extra_payment': 'extraPayment',
         'final_amount': 'finalAmount',
-        'interest_only_period': 'interestOnlyPeriod'
+        'interest_only_period': 'interestOnlyPeriod',
+        'process_as_funding': 'processAsFunding'
     }
 
     def __init__(self, loan_type=None, loan_amount=None, loan_term=None, interest_rate=None, payments_per_year=None,
-                 compound_frequency=None, extra_payment=None, final_amount=None, interest_only_period=None):
+                 compound_frequency=None, extra_payment=None, final_amount=None, interest_only_period=None, process_as_funding=None):
 
         self._loan_type = None
         self._loan_amount = Decimal('0')
@@ -39,6 +41,7 @@ class LoanData(BaseModel):
         self._extra_payment = None
         self._final_amount = Decimal('0')
         self._interest_only_period = Decimal('0')
+        self._process_as_funding = False
 
         if loan_type is not None:
             self.loan_type = loan_type
@@ -58,6 +61,8 @@ class LoanData(BaseModel):
             self.final_amount = final_amount
         if interest_only_period is not None:
             self.interest_only_period = interest_only_period
+        if process_as_funding is not None:
+            self.process_as_funding = process_as_funding
 
     @property
     def loan_type(self):
@@ -130,3 +135,11 @@ class LoanData(BaseModel):
     @interest_only_period.setter
     def interest_only_period(self, interest_only_period: int):
         self._interest_only_period = interest_only_period
+
+    @property
+    def process_as_funding(self) -> bool:
+        return self._process_as_funding
+
+    @process_as_funding.setter
+    def process_as_funding(self, process_as_funding: bool):
+        self._process_as_funding = process_as_funding

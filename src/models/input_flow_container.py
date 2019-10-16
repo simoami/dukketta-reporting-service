@@ -37,17 +37,17 @@ class InputFlowContainer(BaseModel):
         self._min_years = min_years
 
     @property
-    def project(self):
+    def project(self) -> Project:
         return self._project
 
     @project.setter
-    def project(self, project):
+    def project(self, project: Project):
         self._project = project
 
     @property
-    def flow(self):
+    def flow(self) -> Flow:
         return self._flow
 
     @flow.setter
-    def flow(self, flow):
+    def flow(self, flow: Flow):
         self._flow = flow
