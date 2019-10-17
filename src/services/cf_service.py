@@ -387,7 +387,7 @@ class CFService:
                 balance_sheet='equity',
                 balance_sheet_subcategory='retained-earnings',
                 profit_loss='indirect',
-                profit_loss_subcategory='interest-expense',
+                profit_loss_subcategory='interest-income' if loan_data.process_as_funding else 'interest-expense',
                 cash_flow='operating',
                 group=flow.group
             )
