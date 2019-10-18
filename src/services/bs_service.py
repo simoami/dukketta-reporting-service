@@ -303,8 +303,8 @@ class BSService:
                 unit_accrued_expense.append(unearned - payable)
 
             # cash
-            total_cash = apply_offset(get_flow_total(flow, unit_cash, years_to_forecast), offset)
-            total_cash_cumul = cumulative_sum(total_cash)
+            total_cash = get_flow_total(flow, unit_cash, years_to_forecast)
+            total_cash_cumul = apply_offset(cumulative_sum(total_cash), offset)
 
             # recognition
             total_recognition = apply_offset(get_flow_total(flow, unit_recognition, years_to_forecast), offset)
