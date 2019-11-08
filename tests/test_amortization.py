@@ -99,6 +99,34 @@ class TestAmortization(unittest.TestCase):
         self.assertEqual(loan_term, len(schedule))
         self.assertEqual(amort.total_payments, decimal_round(sum([x.monthly_installment for x in schedule])))
 
+    def test_simple_vs_compounding_loan(self):
+        payments_per_year = 1
+        compound_frequency = 0
+        loan_term = 12
+        interest_only_period = 0
+        # simple loan
+        amort = amortization.generate_payment_schedule(
+            10000,
+            loan_term=loan_term,
+            rate=10,
+            payments_per_year=payments_per_year,
+            compound_frequency=compound_frequency,
+            interest_only_period=interest_only_period
+        )
+        self.assertEqual(D('11000.00'), amort.total_payments)
+        # compounding loan
+        compound_frequency = 12
+        amort = amortization.generate_payment_schedule(
+            10000,
+            loan_term=loan_term,
+            rate=10,
+            payments_per_year=payments_per_year,
+            compound_frequency=compound_frequency,
+            interest_only_period=interest_only_period
+        )
+        self.assertEqual(D('11047.14'), amort.total_payments)
+
+
 
 if __name__ == '__main__':
     import timeit

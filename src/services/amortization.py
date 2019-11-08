@@ -60,6 +60,8 @@ def pmt(rate, nper, pv, fv=0, when='end'):
 
 
 def get_effective_rate(rate, payments_per_year, cf):
+    if cf == 0:
+        cf = payments_per_year
     p1 = 1 + rate / cf
     p2 = D(cf) / payments_per_year
     return D(str(pow(p1, p2) - 1))
@@ -100,7 +102,7 @@ def generate_payment_schedule(
         when='end'
     ) -> AmortizationOutput:
 
-    if amount == 0 or loan_term < 1 or payments_per_year < 1 or compound_frequency < 1 or float(rate) > 100 or interest_only_period > loan_term:
+    if amount == 0 or loan_term < 1 or payments_per_year <= 0 or compound_frequency < 0 or float(rate) > 100 or interest_only_period > loan_term:
         return AmortizationOutput(
             period_interest_rate=0,
             monthly_interest_rate=0,
