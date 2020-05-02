@@ -23,7 +23,7 @@ from src.utils.flow_utils import get_project_report_labels, get_flow_report_labe
 from joblib import Parallel, delayed, Memory
 import logging
 
-cachedir = '/cache'
+cachedir = '/tmp/cache'
 memory = Memory(cachedir=cachedir, verbose=0)
 
 logger = logging.getLogger('app.services.cf_service')
@@ -242,7 +242,9 @@ class CFService:
             ],
             data_labels=data_labels,
             duration=round((end-start)*1000),
-            name=project_container.project.name
+            name=project_container.project.name,
+            report_name='Cash Flow',
+            period=period
         )
 
     @staticmethod
@@ -429,7 +431,10 @@ class CFService:
                 group_starting_cash_flow, group_change_in_cash_flow, group_ending_cash_flow
             ],
             data_labels=data_labels,
-            duration=round((time() - start) * 1000)
+            duration=round((time() - start) * 1000),
+            name=flow.name,
+            report_name='Cash Flow',
+            period=period
         )
 
     @staticmethod
