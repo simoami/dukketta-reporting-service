@@ -1,4 +1,5 @@
 import asyncio
+from builtins import KeyError, AttributeError
 
 
 def get(key, default=None):

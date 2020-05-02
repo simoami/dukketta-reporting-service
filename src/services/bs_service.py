@@ -27,7 +27,7 @@ from src.services.amortization import generate_payment_schedule
 from src.utils.flow_utils import get_project_report_labels, get_flow_report_labels
 from joblib import Parallel, delayed, Memory
 
-cachedir = '/cache'
+cachedir = '/tmp/cache'
 memory = Memory(cachedir=cachedir, verbose=0)
 
 logger = logging.getLogger('app.services.bs_service')
@@ -231,7 +231,9 @@ class BSService:
             data=[assets, liabilities_equity],
             data_labels=data_labels,
             duration=round((end-start)*1000),
-            name=project_container.project.name
+            name=project_container.project.name,
+            report_name='Balance Sheet',
+            period=period
         )
 
     @staticmethod
@@ -599,7 +601,10 @@ class BSService:
         return ReportOutput(
             data=output,
             data_labels=data_labels,
-            duration=round((time() - start) * 1000)
+            duration=round((time() - start) * 1000),
+            name=flow.name,
+            report_name='Balance Sheet',
+            period=period
         )
 
     @staticmethod

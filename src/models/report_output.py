@@ -11,7 +11,9 @@ class ReportOutput(BaseModel):
         'data_labels': List[str],
         'date': str,
         'duration': int,
-        'name': str
+        'name': str,
+        'report_name': str,
+        'period': str
     }
 
     attribute_map = {
@@ -19,15 +21,19 @@ class ReportOutput(BaseModel):
         'data_labels': 'dataLabels',
         'date': 'date',
         'duration': 'duration',
-        'name': 'name'
+        'name': 'name',
+        'report_name': 'reportName',
+        'period': 'period'
     }
 
-    def __init__(self, data: List[ReportOutputItem]=None, date=None, data_labels=[], duration=0, name=None):  # noqa: E501
+    def __init__(self, data: List[ReportOutputItem] = None, date=None, data_labels=[], duration=0, name=None, report_name=None, period=None):  # noqa: E501
         self._data = data
         self._data_labels = data_labels
-        self._date = date if date else datetime.datetime.utcnow().replace(microsecond=0).isoformat()
+        self._date = date if date else datetime.datetime.now().astimezone().replace(microsecond=0).isoformat(' ')
         self._duration = duration
         self._name = name
+        self._report_name = report_name
+        self._period = period
 
     @property
     def data(self) -> List[ReportOutputItem]:
@@ -111,21 +117,61 @@ class ReportOutput(BaseModel):
 
     @property
     def name(self) -> str:
-        """Gets the report name of this ReportOutput.
+        """Gets the report project or flow name of this ReportOutput.
 
 
-        :return: The report name.
+        :return: The report project or flow name.
         :rtype: str
         """
         return self._name
 
     @name.setter
     def name(self, name: str):
-        """Sets the report name of this ReportOutput.
+        """Sets the report project or flow name of this ReportOutput.
 
 
-        :param name: The report name.
+        :param name: The report project or flow name.
         :type name: str
         """
         self._name = name
+
+    @property
+    def report_name(self) -> str:
+        """Gets the report name of this ReportOutput.
+
+
+        :return: The report report_name.
+        :rtype: str
+        """
+        return self._report_name
+
+    @report_name.setter
+    def report_name(self, report_name: str):
+        """Sets the report name of this ReportOutput.
+
+
+        :param report_name: The report report_name.
+        :type report_name: str
+        """
+        self._report_name = report_name
+
+    @property
+    def period(self) -> str:
+        """Gets the report period of this ReportOutput.
+
+
+        :return: The report period.
+        :rtype: str
+        """
+        return self._period
+
+    @period.setter
+    def period(self, period: str):
+        """Sets the report period of this ReportOutput.
+
+
+        :param period: The report period.
+        :type period: str
+        """
+        self._period = period
 

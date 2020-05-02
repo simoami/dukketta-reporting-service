@@ -22,7 +22,7 @@ from src.utils.flow_utils import get_flow_report_labels, get_project_report_labe
 from joblib import Parallel, delayed, Memory
 import logging
 
-cachedir = '/cache'
+cachedir = '/tmp/cache'
 memory = Memory(cachedir=cachedir, verbose=0)
 
 logger = logging.getLogger('app.services.pl_service')
@@ -286,7 +286,9 @@ class PLService:
             ],
             data_labels=data_labels,
             duration=round((end-start)*1000),
-            name=project_container.project.name
+            name=project_container.project.name,
+            report_name='Profit & Loss',
+            period=period
         )
 
     @staticmethod
@@ -517,7 +519,10 @@ class PLService:
                 group_total_retained_earnings
             ],
             data_labels=data_labels,
-            duration=round((time()-start)*1000)
+            duration=round((time()-start)*1000),
+            name=flow.name,
+            report_name='Profit & Loss',
+            period=period
         )
 
     @staticmethod

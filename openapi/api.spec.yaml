@@ -668,6 +668,10 @@ definitions:
         description: Time consumed to generate the report in ms
       name:
         type: string
+      reportName:
+        type: string
+      scope:
+        type: string
   ReportOutputItem:
     type: object
     title: ReportOutputItem
