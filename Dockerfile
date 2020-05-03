@@ -1,21 +1,18 @@
-FROM python:3.7-alpine as builder
+FROM python:3.7-slim-buster
 
 LABEL maintainer="smoujami@dukketta.com"
 
-WORKDIR /app
-RUN apk --no-cache add g++ gcc libgcc libstdc++ linux-headers make
-COPY requirements.txt /app
-RUN pip install -r requirements.txt --install-option="--prefix=/install"
-RUN pip install gunicorn --install-option="--prefix=/install"
-
-FROM python:3.7-alpine
+COPY requirements.txt /
+RUN pip install -r /requirements.txt
+COPY src/ /app
 WORKDIR /app
 
-COPY --from=builder /install /usr/local
+RUN pip install gunicorn
+
 COPY . .
 
 EXPOSE 8080
 
 # CMD ["gunicorn", "app:app", "-k", "gevent", "-b", "0.0.0.0:8080", "--timeout", "43200", "--worker-class", "aiohttp.worker.GunicornWebWorker", "--reload"]
-# CMD ["gunicorn", "-c", "gunicorn.conf", "app:application"]
-CMD ["python", "app.py"]
+CMD ["gunicorn", "-c", "gunicorn.conf", "app:application"]
+# CMD ["python", "app.py"]
