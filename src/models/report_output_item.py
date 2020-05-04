@@ -12,7 +12,7 @@ class ReportOutputItem(BaseModel):
         'total_label': str,
         'total': List[float],
         'items': List,
-        'collapsible': bool,
+        'has_line_items': bool,
         'collapsed': bool
     }
 
@@ -23,11 +23,11 @@ class ReportOutputItem(BaseModel):
         'total_label': 'totalLabel',
         'total': 'total',
         'items': 'items',
-        'collapsible': 'collapsible',
+        'has_line_items': 'hasLineItems',
         'collapsed': 'collapsed'
     }
 
-    def __init__(self, id=None, title=None, type="item", total_label=None, total=None, raw_total: List[float] = None, items=None, collapsible=None, collapsed=None):
+    def __init__(self, id=None, title=None, type="item", total_label=None, total=None, raw_total: List[float] = None, items=None, has_line_items=None, collapsed=None):
         """ReportOutputItem - a model defined in Swagger"""
 
         self._id = None
@@ -37,7 +37,7 @@ class ReportOutputItem(BaseModel):
         self._total = []
         self._raw_total = []
         self._items = []
-        self._collapsible = False
+        self._has_line_items = False
         self._collapsed = True
 
         self.id = id
@@ -53,8 +53,8 @@ class ReportOutputItem(BaseModel):
             self.raw_total = raw_total
         if items is not None:
             self.items = items
-        if collapsible is not None:
-            self.collapsible = collapsible
+        if has_line_items is not None:
+            self.has_line_items = has_line_items
         if collapsed is not None:
             self.collapsed = collapsed
 
@@ -202,27 +202,27 @@ class ReportOutputItem(BaseModel):
         self._items = items
 
     @property
-    def collapsible(self):
-        """Gets the collapsible prop of this ReportOutputItem.
+    def has_line_items(self):
+        """Gets the has_line_items prop of this ReportOutputItem.
 
 
-        :return: The collapsible prop of this ReportOutputItem.
+        :return: The has_line_items prop of this ReportOutputItem.
         :rtype: bool
         """
-        return self._collapsible
+        return self._has_line_items
 
-    @collapsible.setter
-    def collapsible(self, collapsible):
-        """Sets the collapsible prop of this ReportOutputItem.
+    @has_line_items.setter
+    def has_line_items(self, has_line_items):
+        """Sets the has_line_items prop of this ReportOutputItem.
 
 
-        :param collapsible: The collapsible prop of this ReportOutputItem.
+        :param has_line_items: The has_line_items prop of this ReportOutputItem.
         :type: bool
         """
-        if collapsible is None:
-            raise ValueError("Invalid value for `collapsible`, must not be `None`")
+        if has_line_items is None:
+            raise ValueError("Invalid value for `has_line_items`, must not be `None`")
 
-        self._collapsible = collapsible
+        self._has_line_items = has_line_items
 
     @property
     def collapsed(self):

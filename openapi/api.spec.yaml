@@ -697,7 +697,7 @@ definitions:
         type: array
         items:
         - "$ref": "#/definitions/ReportOutputItem"
-      collapsible:
+      hasLineItems:
         type: boolean
         default: false
       collapsed:

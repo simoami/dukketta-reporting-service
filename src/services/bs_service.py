@@ -27,6 +27,8 @@ from src.services.amortization import generate_payment_schedule
 from src.utils.flow_utils import get_project_report_labels, get_flow_report_labels
 from joblib import Parallel, delayed, Memory
 
+from utils.common import nget
+
 cachedir = '/tmp/cache'
 memory = Memory(cachedir=cachedir, verbose=0)
 
@@ -56,13 +58,13 @@ class BSService:
 
         mapping = self.build_report_mapping('monthly', years_to_forecast)
 
-        assets = mapping['assets']['category']
-        liabilities_equity = mapping['liabilities_equity']['category']
-        liabilities = mapping['liabilities_equity']['subcategories']['liabilities']['category']
-        equity = mapping['liabilities_equity']['subcategories']['equity']['category']
-        assets_subcategories = mapping['assets']['subcategories']
-        liabilities_subcategories = mapping['liabilities_equity']['subcategories']['liabilities']['subcategories']
-        equity_subcategories = mapping['liabilities_equity']['subcategories']['equity']['subcategories']
+        assets = nget(mapping, 'assets.category')
+        liabilities_equity = nget(mapping, 'liabilities_equity.category')
+        liabilities = nget(mapping, 'liabilities_equity.subcategories.liabilities.category')
+        equity = nget(mapping, 'liabilities_equity.subcategories.equity.category')
+        assets_subcategories = nget(mapping, 'assets.subcategories')
+        liabilities_subcategories = nget(mapping, 'liabilities_equity.subcategories.liabilities.subcategories')
+        equity_subcategories = nget(mapping, 'liabilities_equity.subcategories.equity.subcategories')
 
         # 2. build report
 
@@ -72,6 +74,11 @@ class BSService:
 
         liabilities_equity.items.append(liabilities)
         liabilities_equity.items.append(equity)
+
+        assets.has_line_items = True
+        liabilities.has_line_items = True
+        equity.has_line_items = True
+
 
         # 3. Generate report for each flow and aggregate totals
 
@@ -103,6 +110,7 @@ class BSService:
                 report_subcategory = find_by_id(assets.items, flow_report_subcategory.id)
                 report_subcategory.total = sum_lists(report_subcategory.total, flow_report_subcategory.total)
                 for flow_entity in flow_report_subcategory.items:
+                    report_subcategory.has_line_items = True
                     report_entity = find_by_id(report_subcategory.items, flow_entity.id)
                     if report_entity is None:
                         report_subcategory.items.append(flow_entity)
@@ -121,6 +129,7 @@ class BSService:
                 report_subcategory = find_by_id(liabilities.items, flow_report_subcategory.id)
                 report_subcategory.total = sum_lists(report_subcategory.total, flow_report_subcategory.total)
                 for flow_entity in flow_report_subcategory.items:
+                    report_subcategory.has_line_items = True
                     report_entity = find_by_id(report_subcategory.items, flow_entity.id)
                     if report_entity is None:
                         report_subcategory.items.append(flow_entity)
@@ -139,6 +148,7 @@ class BSService:
                 report_subcategory = find_by_id(equity.items, flow_report_subcategory.id)
                 report_subcategory.total = sum_lists(report_subcategory.total, flow_report_subcategory.total)
                 for flow_entity in flow_report_subcategory.items:
+                    report_subcategory.has_line_items = True
                     report_entity = find_by_id(report_subcategory.items, flow_entity.id)
                     if report_entity is None:
                         report_subcategory.items.append(flow_entity)
@@ -261,13 +271,17 @@ class BSService:
 
         mapping = BSService.build_report_mapping(period, years_to_forecast)
 
-        assets = mapping['assets']['category']
-        liabilities_equity = mapping['liabilities_equity']['category']
-        liabilities = mapping['liabilities_equity']['subcategories']['liabilities']['category']
-        equity = mapping['liabilities_equity']['subcategories']['equity']['category']
-        assets_subcategories = mapping['assets']['subcategories']
-        liabilities_subcategories = mapping['liabilities_equity']['subcategories']['liabilities']['subcategories']
-        equity_subcategories = mapping['liabilities_equity']['subcategories']['equity']['subcategories']
+        assets = nget(mapping, 'assets.category')
+        liabilities_equity = nget(mapping, 'liabilities_equity.category')
+        liabilities = nget(mapping, 'liabilities_equity.subcategories.liabilities.category')
+        equity = nget(mapping, 'liabilities_equity.subcategories.equity.category')
+        assets_subcategories = nget(mapping, 'assets.subcategories')
+        liabilities_subcategories = nget(mapping, 'liabilities_equity.subcategories.liabilities.subcategories')
+        equity_subcategories = nget(mapping, 'liabilities_equity.subcategories.equity.subcategories')
+
+        assets.has_line_items = True
+        liabilities.has_line_items = True
+        equity.has_line_items = True
 
         # 2. do flow calculations
 
@@ -374,10 +388,11 @@ class BSService:
                 # total_depreciation_cumul = total_depreciation_cumul[start_month:end_month]
 
             # 3. update report components with calculation results
-            total = round_list(total_cash_cumul, total_decimals)
             # TODO Make adding flows with no values an option
-            if True:
-            # if useful_len(total_cash_cumul) > 0:
+            # if True:
+            if useful_len(total_cash_cumul) > 0:
+                total = round_list(total_cash_cumul, total_decimals)
+                assets_subcategories['cash'].has_line_items = True
                 assets_subcategories['cash'].raw_total = sum_lists(assets_subcategories['cash'].raw_total, total_cash_cumul)
                 assets_subcategories['cash'].total = sum_lists(assets_subcategories['cash'].total, total)
                 category = find_create_group_tree(assets_subcategories['cash'], flow, total)
@@ -385,30 +400,33 @@ class BSService:
                     ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
             if flow.type == 'inflow':
                 # receivable
-                total = round_list(total_receivable, total_decimals)
                 # TODO Make adding flows with no values an option
-                if True:
-                # if useful_len(total_receivable) > 0:
+                # if True:
+                if useful_len(total_receivable) > 0:
+                    total = round_list(total_receivable, total_decimals)
+                    assets_subcategories['receivable'].has_line_items = True
                     assets_subcategories['receivable'].raw_total = sum_lists(assets_subcategories['receivable'].raw_total, total_receivable)
                     assets_subcategories['receivable'].total = sum_lists(assets_subcategories['receivable'].total, total)
                     category = find_create_group_tree(assets_subcategories['receivable'], flow, total)
                     category.flows.append(
                         ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
                 # unearned
-                total = round_list(negate_list(total_unearned), total_decimals)
                 # TODO Make adding flows with no values an option
-                if True:
-                # if useful_len(total_unearned) > 0:
+                # if True:
+                if useful_len(total_unearned) > 0:
+                    total = round_list(negate_list(total_unearned), total_decimals)
+                    liabilities_subcategories['unearned'].has_line_items = True
                     liabilities_subcategories['unearned'].raw_total = substract_lists(liabilities_subcategories['unearned'].raw_total, total_unearned)
                     liabilities_subcategories['unearned'].total = sum_lists(liabilities_subcategories['unearned'].total, total)
                     category = find_create_group_tree(liabilities_subcategories['unearned'], flow, total)
                     category.flows.append(
                         ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
                 # accrued-income
-                total = round_list(total_accrued_income, total_decimals)
                 # TODO Make adding flows with no values an option
-                if True:
-                # if useful_len(total_accrued_income) > 0:
+                # if True:
+                if useful_len(total_accrued_income) > 0:
+                    total = round_list(total_accrued_income, total_decimals)
+                    liabilities_subcategories['unearned'].has_line_items = True
                     assets_subcategories['accrued-income'].raw_total = sum_lists(assets_subcategories['accrued-income'].raw_total, total_accrued_income)
                     assets_subcategories['accrued-income'].total = sum_lists(assets_subcategories['accrued-income'].total, total)
                     category = find_create_group_tree(assets_subcategories['accrued-income'], flow, total)
@@ -418,9 +436,10 @@ class BSService:
             else:
                 # payable
                 # TODO Make adding flows with no values an option
-                if True:
-                # if useful_len(total_payable) > 0:
+                # if True:
+                if useful_len(total_payable) > 0:
                     total = round_list(negate_list(total_payable), total_decimals)
+                    liabilities_subcategories['payable'].has_line_items = True
                     liabilities_subcategories['payable'].raw_total = substract_lists(liabilities_subcategories['payable'].raw_total, total_payable)
                     liabilities_subcategories['payable'].total = sum_lists(liabilities_subcategories['payable'].total, total)
                     category = find_create_group_tree(liabilities_subcategories['payable'], flow, total)
@@ -428,12 +447,13 @@ class BSService:
                         ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
                 # prepaid-expenses or capitalized asset
                 # TODO Make adding flows with no values an option
-                if True:
-                # if useful_len(total_prepaid) > 0:
+                # if True:
+                if useful_len(total_prepaid) > 0:
                     target_subcategory = assets_subcategories['capitalized-assets']\
                         if flow.profit_loss_subcategory == 'depreciation' \
                         else assets_subcategories['prepaid-expenses']
                     total = round_list(negate_list(total_prepaid), total_decimals)
+                    target_subcategory.has_line_items = True
                     target_subcategory.raw_total = substract_lists(target_subcategory.raw_total, total_prepaid)
                     target_subcategory.total = sum_lists(target_subcategory.total, total)
                     category = find_create_group_tree(target_subcategory, flow, total)
@@ -447,9 +467,10 @@ class BSService:
                 #     ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
                 # accrued-expense
                 # TODO Make adding flows with no values an option
-                if True:
-                # if useful_len(total_accrued_expense) > 0:
+                # if True:
+                if useful_len(total_accrued_expense) > 0:
                     total = round_list(negate_list(total_accrued_expense), total_decimals)
+                    liabilities_subcategories['accrued-expense'].has_line_items = True
                     liabilities_subcategories['accrued-expense'].raw_total = substract_lists(liabilities_subcategories['accrued-expense'].raw_total, total_accrued_expense)
                     liabilities_subcategories['accrued-expense'].total = sum_lists(liabilities_subcategories['accrued-expense'].total, total)
                     category = find_create_group_tree(liabilities_subcategories['accrued-expense'], flow, total)
@@ -472,6 +493,7 @@ class BSService:
                         raw_total = total_retained_earnings
                         raw_total = negate_list(raw_total) if flow.balance_sheet == 'assets' else raw_total
                         total = round_list(raw_total, total_decimals)
+                        target_subcategory.has_line_items = True
                         target_subcategory.raw_total = sum_lists(target_subcategory.raw_total, raw_total)
                         target_subcategory.total = sum_lists(target_subcategory.total, total)
                         category = find_create_group_tree(target_subcategory, flow, total)
