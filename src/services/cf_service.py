@@ -23,6 +23,8 @@ from src.utils.flow_utils import get_project_report_labels, get_flow_report_labe
 from joblib import Parallel, delayed, Memory
 import logging
 
+from utils.common import nget
+
 cachedir = '/tmp/cache'
 memory = Memory(cachedir=cachedir, verbose=0)
 
@@ -67,16 +69,16 @@ class CFService:
 
         mapping = self.build_report_mapping('monthly', years_to_forecast)
 
-        operating = mapping['operating']['category']
-        investing = mapping['investing']['category']
-        financing = mapping['financing']['category']
+        operating = nget(mapping, 'operating.category')
+        investing = nget(mapping, 'investing.category')
+        financing = nget(mapping, 'financing.category')
 
-        operating_subcategories = mapping['operating']['subcategories']
-        investing_subcategories = mapping['investing']['subcategories']
-        financing_subcategories = mapping['financing']['subcategories']
-        group_starting_cash_flow = mapping['group-starting-cash-flow']
-        group_change_in_cash_flow = mapping['group-change-in-cash-flow']
-        group_ending_cash_flow = mapping['group-ending-cash-flow']
+        operating_subcategories = nget(mapping, 'operating.subcategories')
+        investing_subcategories = nget(mapping, 'investing.subcategories')
+        financing_subcategories = nget(mapping, 'financing.subcategories')
+        group_starting_cash_flow = nget(mapping, 'group-starting-cash-flow')
+        group_change_in_cash_flow = nget(mapping, 'group-change-in-cash-flow')
+        group_ending_cash_flow = nget(mapping, 'group-ending-cash-flow')
 
         # 2. build report
 
@@ -97,12 +99,14 @@ class CFService:
             flow_report_financing = find_by_id(flow_report.data, 'financing')
 
             # add totals
-            if flow_report_operating:
+            if flow_report_operating and flow_report_operating.has_line_items:
                 operating.total = sum_lists(operating.total, flow_report_operating.total)
+                operating.has_line_items = True
                 for flow_report_subcategory in flow_report_operating.items:
                     report_subcategory = find_by_id(operating.items, flow_report_subcategory.id)
                     report_subcategory.total = sum_lists(report_subcategory.total, flow_report_subcategory.total)
                     for flow_entity in flow_report_subcategory.items:
+                        report_subcategory.has_line_items = True
                         report_entity = find_by_id(report_subcategory.items, flow_entity.id)
                         if report_entity is None:
                             report_subcategory.items.append(flow_entity)
@@ -117,12 +121,14 @@ class CFService:
                                 flow_group = flow_entity.items[0]
                                 report_group.flows.extend(flow_group.flows)
 
-            if flow_report_investing:
+            if flow_report_investing and flow_report_investing.has_line_items:
                 investing.total = sum_lists(investing.total, flow_report_investing.total, offset)
+                investing.has_line_items = True
                 for flow_report_subcategory in flow_report_investing.items:
                     report_subcategory = find_by_id(investing.items, flow_report_subcategory.id)
                     report_subcategory.total = sum_lists(report_subcategory.total, flow_report_subcategory.total)
                     for flow_entity in flow_report_subcategory.items:
+                        report_subcategory.has_line_items = True
                         report_entity = find_by_id(report_subcategory.items, flow_entity.id)
                         if report_entity is None:
                             report_subcategory.items.append(flow_entity)
@@ -137,12 +143,14 @@ class CFService:
                                 flow_group = flow_entity.items[0]
                                 report_group.flows.extend(flow_group.flows)
 
-            if flow_report_financing:
+            if flow_report_financing and flow_report_financing.has_line_items:
                 financing.total = sum_lists(financing.total, flow_report_financing.total)
+                financing.has_line_items = True
                 for flow_report_subcategory in flow_report_financing.items:
                     report_subcategory = find_by_id(financing.items, flow_report_subcategory.id)
                     report_subcategory.total = sum_lists(report_subcategory.total, flow_report_subcategory.total)
                     for flow_entity in flow_report_subcategory.items:
+                        report_subcategory.has_line_items = True
                         report_entity = find_by_id(report_subcategory.items, flow_entity.id)
                         if report_entity is None:
                             report_subcategory.items.append(flow_entity)
@@ -271,16 +279,16 @@ class CFService:
 
         mapping = CFService.build_report_mapping(period, years_to_forecast)
 
-        operating = mapping['operating']['category']
-        investing = mapping['investing']['category']
-        financing = mapping['financing']['category']
+        operating = nget(mapping, 'operating.category')
+        investing = nget(mapping, 'investing.category')
+        financing = nget(mapping, 'financing.category')
 
-        operating_subcategories = mapping['operating']['subcategories']
-        investing_subcategories = mapping['investing']['subcategories']
-        financing_subcategories = mapping['financing']['subcategories']
-        group_starting_cash_flow = mapping['group-starting-cash-flow']
-        group_change_in_cash_flow = mapping['group-change-in-cash-flow']
-        group_ending_cash_flow = mapping['group-ending-cash-flow']
+        operating_subcategories = nget(mapping, 'operating.subcategories')
+        investing_subcategories = nget(mapping, 'investing.subcategories')
+        financing_subcategories = nget(mapping, 'financing.subcategories')
+        group_starting_cash_flow = nget(mapping, 'group-starting-cash-flow')
+        group_change_in_cash_flow = nget(mapping, 'group-change-in-cash-flow')
+        group_ending_cash_flow = nget(mapping, 'group-ending-cash-flow')
 
         # 2. build report
 
@@ -317,18 +325,15 @@ class CFService:
                 'depreciation': 'capital-expenditure'
             }
             target_category = mapping[flow.cash_flow]['category']
+            target_category.has_line_items = True
             target_subcategories = mapping[flow.cash_flow]['subcategories']
             subcategory_name = flow.profit_loss_subcategory or flow.balance_sheet_subcategory
 
-            target_subcategory = None
-
-            if subcategory_name in map_to_custom_subcategory and map_to_custom_subcategory[subcategory_name] in target_subcategories:
-                target_subcategory = target_subcategories[map_to_custom_subcategory[subcategory_name]]
-            elif subcategory_name in target_subcategories:
-                target_subcategory = target_subcategories[subcategory_name]
+            target_subcategory = target_subcategories.get(map_to_custom_subcategory.get(subcategory_name, subcategory_name))
 
             if target_subcategory:
                 total = round_list(total_cash, total_decimals)
+                target_subcategory.has_line_items = True
                 # TODO Make adding flows with no values an option
                 if True:
                 # if useful_len(total_cash) > 0:

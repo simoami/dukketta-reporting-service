@@ -1,5 +1,6 @@
 from distutils.util import strtobool
 from datetime import datetime
+from functools import reduce
 from hashlib import md5
 import decimal
 from dateutil.relativedelta import relativedelta
@@ -27,6 +28,25 @@ def element_or_last(lst: list, index: int):
     last_idx = len(lst) - 1
     last = lst[last_idx] if last_idx >= 0 else 0
     return element(lst, index, last)
+
+
+def nget(dictionary, keys, default=None):
+    """
+    get the value of a nested key from a dictionary
+    :param dictionary:
+    :param keys:
+    :param default:
+    :return:
+
+        person = {'person':{'name':{'first':'John'}}}
+        print (deep_get(person, "person.name.first"))
+        # John
+        print (deep_get(person, "person.name.lastname"))
+        # None
+        print (deep_get(person, "person.name.lastname", default="No lastname"))
+        # No lastname
+    """
+    return reduce(lambda d, key: d.get(key, default) if isinstance(d, dict) else default, keys.split("."), dictionary)
 
 
 def diff_month(d1: datetime, d2: datetime):

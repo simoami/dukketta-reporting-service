@@ -22,6 +22,8 @@ from src.utils.flow_utils import get_flow_report_labels, get_project_report_labe
 from joblib import Parallel, delayed, Memory
 import logging
 
+from utils.common import nget
+
 cachedir = '/tmp/cache'
 memory = Memory(cachedir=cachedir, verbose=0)
 
@@ -52,23 +54,23 @@ class PLService:
 
         mapping = self.build_report_mapping('monthly', years_to_forecast)
 
-        operating = mapping['operating']['category']
-        direct = mapping['operating']['subcategories']['direct']['category']
-        indirect = mapping['operating']['subcategories']['indirect']['category']
-        non_operating = mapping['non-operating']['category']
-        taxes = mapping['taxes']['category']
-        dividends = mapping['dividends']['category']
+        operating = nget(mapping, 'operating.category')
+        direct = nget(mapping, 'operating.subcategories.direct.category')
+        indirect = nget(mapping, 'operating.subcategories.indirect.category')
+        non_operating = nget(mapping, 'non-operating.category')
+        taxes = nget(mapping, 'taxes.category')
+        dividends = nget(mapping, 'dividends.category')
 
-        # operating_subcategories = mapping['operating']['subcategories']
-        direct_subcategories = mapping['operating']['subcategories']['direct']['subcategories']
-        indirect_subcategories = mapping['operating']['subcategories']['indirect']['subcategories']
-        non_operating_subcategories = mapping['non-operating']['subcategories']
-        taxes_subcategories = mapping['taxes']['subcategories']
-        dividends_subcategories = mapping['dividends']['subcategories']
-        group_total_operating_profit = mapping['group-total-operating-profit']
-        group_total_profit_before_taxes = mapping['group-total-profit-before-taxes']
-        group_total_net_income = mapping['group-total-net-income']
-        group_total_retained_earnings = mapping['group-total-retained-earnings']
+        # operating_subcategories = nget(mapping, 'operating.subcategories']
+        direct_subcategories = nget(mapping, 'operating.subcategories.direct.subcategories')
+        indirect_subcategories = nget(mapping, 'operating.subcategories.indirect.subcategories')
+        non_operating_subcategories = nget(mapping, 'non-operating.subcategories')
+        taxes_subcategories = nget(mapping, 'taxes.subcategories')
+        dividends_subcategories = nget(mapping, 'dividends.subcategories')
+        group_total_operating_profit = nget(mapping, 'group-total-operating-profit')
+        group_total_profit_before_taxes = nget(mapping, 'group-total-profit-before-taxes')
+        group_total_net_income = nget(mapping, 'group-total-net-income')
+        group_total_retained_earnings = nget(mapping, 'group-total-retained-earnings')
 
         # 2. build report
 
@@ -111,38 +113,48 @@ class PLService:
                         flow_group = flow_entity.items[0]
                         report_group.flows.extend(flow_group.flows)
 
-            if flow_report_direct:
+            if flow_report_direct and flow_report_direct.has_line_items:
                 operating.total = sum_lists(operating.total, flow_report_direct.total)
                 direct.total = sum_lists(direct.total, flow_report_direct.total)
+                operating.has_line_items = True
+                direct.has_line_items = True
                 for flow_report_subcategory in flow_report_direct.items:
                     report_subcategory = find_by_id(direct.items, flow_report_subcategory.id)
                     report_subcategory.total = sum_lists(report_subcategory.total, flow_report_subcategory.total)
                     for flow_entity in flow_report_subcategory.items:
+                        report_subcategory.has_line_items = True
                         update_category(report_subcategory, flow_entity, flow_report_subcategory.total)
 
-            if flow_report_indirect:
+            if flow_report_indirect and flow_report_indirect.has_line_items:
                 operating.total = sum_lists(operating.total, flow_report_indirect.total)
                 indirect.total = sum_lists(indirect.total, flow_report_indirect.total)
+                operating.has_line_items = True
+                indirect.has_line_items = True
                 for flow_report_subcategory in flow_report_indirect.items:
                     report_subcategory = find_by_id(indirect.items, flow_report_subcategory.id)
                     report_subcategory.total = sum_lists(report_subcategory.total, flow_report_subcategory.total)
                     for flow_entity in flow_report_subcategory.items:
+                        report_subcategory.has_line_items = True
                         update_category(report_subcategory, flow_entity, flow_report_subcategory.total)
 
-            if flow_report_non_operating:
+            if flow_report_non_operating and flow_report_non_operating.has_line_items:
                 non_operating.total = sum_lists(non_operating.total, flow_report_non_operating.total)
+                non_operating.has_line_items = True
                 for flow_report_subcategory in flow_report_non_operating.items:
                     report_subcategory = find_by_id(non_operating.items, flow_report_subcategory.id)
                     report_subcategory.total = sum_lists(report_subcategory.total, flow_report_subcategory.total)
                     for flow_entity in flow_report_subcategory.items:
+                        report_subcategory.has_line_items = True
                         update_category(report_subcategory, flow_entity, flow_report_subcategory.total)
 
-            if flow_report_taxes:
+            if flow_report_taxes and flow_report_taxes.has_line_items:
                 taxes.total = sum_lists(taxes.total, flow_report_taxes.total)
+                taxes.has_line_items = True
                 for flow_report_subcategory in flow_report_taxes.items:
                     report_subcategory = find_by_id(taxes.items, flow_report_subcategory.id)
                     report_subcategory.total = sum_lists(report_subcategory.total, flow_report_subcategory.total)
                     for flow_entity in flow_report_subcategory.items:
+                        report_subcategory.has_line_items = True
                         update_category(report_subcategory, flow_entity, flow_report_subcategory.total)
 
             # if flow_report_dividends:
@@ -151,8 +163,9 @@ class PLService:
             #     for flow_entity in flow_report_dividends.items:
             #         update_category(report_subcategory, flow_entity, flow_report_dividends.total)
 
-            if flow_report_dividends:
+            if flow_report_dividends and flow_report_dividends.has_line_items:
                 dividends.total = sum_lists(dividends.total, flow_report_dividends.total)
+                dividends.has_line_items = True
                 for flow_report_subcategory in flow_report_dividends.items:
                     report_subcategory = find_by_id(dividends.items, flow_report_subcategory.id)
                     report_subcategory.total = sum_lists(report_subcategory.total, flow_report_subcategory.total)
@@ -320,23 +333,23 @@ class PLService:
 
         mapping = PLService.build_report_mapping(period, years_to_forecast)
 
-        operating = mapping['operating']['category']
-        direct = mapping['operating']['subcategories']['direct']['category']
-        indirect = mapping['operating']['subcategories']['indirect']['category']
-        non_operating = mapping['non-operating']['category']
-        taxes = mapping['taxes']['category']
-        dividends = mapping['dividends']['category']
+        operating = nget(mapping, 'operating.category')
+        direct = nget(mapping, 'operating.subcategories.direct.category')
+        indirect = nget(mapping, 'operating.subcategories.indirect.category')
+        non_operating = nget(mapping, 'non-operating.category')
+        taxes = nget(mapping, 'taxes.category')
+        dividends = nget(mapping, 'dividends.category')
 
-        # operating_subcategories = mapping['operating']['subcategories']
-        direct_subcategories = mapping['operating']['subcategories']['direct']['subcategories']
-        indirect_subcategories = mapping['operating']['subcategories']['indirect']['subcategories']
-        non_operating_subcategories = mapping['non-operating']['subcategories']
-        taxes_subcategories = mapping['taxes']['subcategories']
-        dividends_subcategories = mapping['dividends']['subcategories']
-        group_total_operating_profit = mapping['group-total-operating-profit']
-        group_total_profit_before_taxes = mapping['group-total-profit-before-taxes']
-        group_total_net_income = mapping['group-total-net-income']
-        group_total_retained_earnings = mapping['group-total-retained-earnings']
+        # operating_subcategories = nget(mapping, 'operating.subcategories')
+        direct_subcategories = nget(mapping, 'operating.subcategories.direct.subcategories')
+        indirect_subcategories = nget(mapping, 'operating.subcategories.indirect.subcategories')
+        non_operating_subcategories = nget(mapping, 'non-operating.subcategories')
+        taxes_subcategories = nget(mapping, 'taxes.subcategories')
+        dividends_subcategories = nget(mapping, 'dividends.subcategories')
+        group_total_operating_profit = nget(mapping, 'group-total-operating-profit')
+        group_total_profit_before_taxes = nget(mapping, 'group-total-profit-before-taxes')
+        group_total_net_income = nget(mapping, 'group-total-net-income')
+        group_total_retained_earnings = nget(mapping, 'group-total-retained-earnings')
 
         # 2. build report
 
@@ -374,49 +387,53 @@ class PLService:
 
             # 3. apply retained earnings total to selected category
 
-            def update_category(category, subcategory=None, line_item=None):
+            def update_category(category, subcategory=None, account=None):
                 total = round_list(total_retained_earnings, total_decimals)
                 # TODO Make adding flows with no values an option
                 # if useful_len(total_retained_earnings) > 0:
                 if True:
-                    line_item.raw_total = total_retained_earnings
-                    line_item.total = total
+                    account.raw_total = total_retained_earnings
+                    account.total = total
+                    account.has_line_items = True
                     if subcategory:
                         subcategory.total = sum_lists(subcategory.total, total)
+                        subcategory.has_line_items = True
+                    category.has_line_items = True
                     category.total = sum_lists(category.total, total)
-                    group = find_create_group_tree(line_item, flow, total)
+                    category.has_line_items = True
+                    group = find_create_group_tree(account, flow, total)
                     group.flows.append(ReportFlow(id=flow.id, name=flow.name, type=flow.type, group_id=flow.group_id, total=total))
 
             if flow.profit_loss != 'none' and flow.profit_loss_subcategory:
 
                 target_category = None
                 target_subcategory = None
-                target_line_item = None
+                target_account = None
                 # check for nested categorization
                 if flow.profit_loss == 'direct':
                     target_category = operating
                     target_subcategory = direct
-                    target_line_item = direct_subcategories[flow.profit_loss_subcategory]
+                    target_account = direct_subcategories[flow.profit_loss_subcategory]
 
                 if flow.profit_loss == 'indirect':
                     if flow.cash_flow == 'operating' or flow.profit_loss_subcategory == 'depreciation':
                         target_category = operating
                         target_subcategory = indirect
-                        target_line_item = indirect_subcategories[flow.profit_loss_subcategory]
+                        target_account = indirect_subcategories[flow.profit_loss_subcategory]
                     else:
                         target_category = non_operating
-                        target_line_item = non_operating_subcategories[flow.profit_loss_subcategory]
+                        target_account = non_operating_subcategories[flow.profit_loss_subcategory]
 
                 if flow.profit_loss == 'taxes':
                     target_category = taxes
-                    target_line_item = taxes_subcategories[flow.profit_loss_subcategory]
+                    target_account = taxes_subcategories[flow.profit_loss_subcategory]
 
                 if flow.profit_loss == 'dividends':
                     target_category = dividends
-                    # target_line_item = target_category
-                    target_line_item = dividends_subcategories[flow.profit_loss_subcategory]
+                    # target_account = target_category
+                    target_account = dividends_subcategories[flow.profit_loss_subcategory]
 
-                update_category(target_category, target_subcategory, target_line_item)
+                update_category(target_category, target_subcategory, target_account)
 
         if flow.type == 'loan':
             loan_data = flow.loan_data
@@ -577,7 +594,7 @@ class PLService:
             },
             'group-total-net-income': ReportOutputItem(id='group-total-net-income', type='total', total_label='Total Net Income', total=zero_total),
             'dividends': {
-                'category': ReportOutputItem(id='dividends', title='Dividends', type='category', total_label='Total Dividends', total=zero_total, collapsible=False),
+                'category': ReportOutputItem(id='dividends', title='Dividends', type='category', total_label='Total Dividends', total=zero_total),
                 'subcategories': {
                     'dividends': ReportOutputItem(id='dividends', title='Dividends', total=zero_total, raw_total=zero_total),
                 }
