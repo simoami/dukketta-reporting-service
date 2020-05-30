@@ -167,12 +167,13 @@ def apply_growth(prior_pricing: Sequence[float], pricing: Sequence[float], forec
     is_percent = prior_period_value != 0
     # apply growth
     if is_percent:
-        growth = current_period_value / prior_period_value - 1
-        return multiply_list_by_factor(prior_pricing, 1 + growth)
+        growth_factor = current_period_value / prior_period_value
+        return multiply_list_by_factor(prior_pricing, growth_factor)
     else:
-        flat_growth = current_period_value
-        total_pricing = abs(sum(pricing))
-        return multiply_list_by_factor(pricing, flat_growth / total_pricing if total_pricing != 0 else 0)
+        # calculate growth as a ratio to the first forecast period. Gn = FYn / FY1
+        first_period_value = element(forecast, 0)
+        growth_factor = current_period_value / first_period_value if first_period_value != 0 else 0
+        return multiply_list_by_factor(pricing, growth_factor)
 
 
 def apply_seasonality(pricing: Sequence[float], allocation: float) -> List[float]:
@@ -236,7 +237,10 @@ def find_create_group_tree(category, flow: Flow, total: list):
 
 
 def get_flow_total(flow: Flow, pricing: Sequence[float], years_to_forecast: int):
+        """
+        Apply forecasting on a given unit using the unit growth factor and quantity growth over time
 
+        """
         trimmed_forecast_price = flow.forecast.price[:useful_len(flow.forecast.price)]
         # add [0] after trimming list of non-zeros for residual of last year
         trimmed_forecast_quantity = flow.forecast.quantity[:useful_len(flow.forecast.quantity)]
@@ -247,19 +251,19 @@ def get_flow_total(flow: Flow, pricing: Sequence[float], years_to_forecast: int)
         for year in range(years_to_forecast):
 
             # apply growth
-            pricing_with_growth = apply_growth(prior_pricing_with_growth, pricing,
-                                               trimmed_forecast_price, year)
+            pricing_with_growth = apply_growth(prior_pricing_with_growth, pricing, trimmed_forecast_price, year)
             prior_pricing_with_growth = pricing_with_growth
             qty = element(trimmed_forecast_quantity, year)
 
             for month in range(12):
 
                 # apply seasonality
-                allocation = get_allocation(flow.seasonality, year * 12 + month)
                 offset = year * 12 + month
+                allocation = get_allocation(flow.seasonality, offset)
                 total_length = len(total)
-                total = total[:offset] + [(total[ind + offset] if (ind + offset) < total_length else 0) + x * qty * allocation / 100 for ind, x in enumerate(pricing_with_growth)]
-
+                month_qty = qty * allocation / 100
+                line_total = [(total[offset + ind] if (ind + offset) < total_length else 0) + month_pricing * month_qty for ind, month_pricing in enumerate(pricing_with_growth)]
+                total = total[:offset] + line_total
         return total
 
 
