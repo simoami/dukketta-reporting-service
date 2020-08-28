@@ -426,7 +426,7 @@ class BSService:
                 # if True:
                 if useful_len(total_accrued_income) > 0:
                     total = round_list(total_accrued_income, total_decimals)
-                    liabilities_subcategories['unearned'].has_line_items = True
+                    assets_subcategories['accrued-income'].has_line_items = True
                     assets_subcategories['accrued-income'].raw_total = sum_lists(assets_subcategories['accrued-income'].raw_total, total_accrued_income)
                     assets_subcategories['accrued-income'].total = sum_lists(assets_subcategories['accrued-income'].total, total)
                     category = find_create_group_tree(assets_subcategories['accrued-income'], flow, total)
