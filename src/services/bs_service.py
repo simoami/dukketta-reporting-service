@@ -27,7 +27,7 @@ from src.services.amortization import generate_payment_schedule
 from src.utils.flow_utils import get_project_report_labels, get_flow_report_labels
 from joblib import Parallel, delayed, Memory
 
-from utils.common import nget
+from src.utils.common import nget
 
 cachedir = '/tmp/cache'
 memory = Memory(cachedir=cachedir, verbose=0)
