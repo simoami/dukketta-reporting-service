@@ -53,10 +53,12 @@ kind: Service
 apiVersion: v1
 metadata:
   name: __APPNAME__
+  annotations:
+    cloud.google.com/load-balancer-type: "Internal"
   labels:
     app: __APPNAME__
 spec:
-  type: ClusterIP
+  type: LoadBalancer
   selector:
     app: __APPNAME__
     tier: backend
