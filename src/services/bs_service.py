@@ -27,7 +27,7 @@ from src.services.amortization import generate_payment_schedule
 from src.utils.flow_utils import get_project_report_labels, get_flow_report_labels
 from joblib import Parallel, delayed, Memory
 
-from utils.common import nget
+from src.utils.common import nget
 
 cachedir = '/tmp/cache'
 memory = Memory(cachedir=cachedir, verbose=0)
@@ -82,7 +82,7 @@ class BSService:
 
         # 3. Generate report for each flow and aggregate totals
 
-        # flow_reports = [get_flow_report(flow, years_to_forecast) for flow in project_container.flows]
+        # flow_reports = [BSService.build_flow_report(flow, years_to_forecast) for flow in project_container.flows]
         flow_reports = Parallel(n_jobs=-1)(delayed(get_bs_flow_report)(flow, years_to_forecast) for flow in project_container.flows)
 
         for i, flow in enumerate(project_container.flows):
