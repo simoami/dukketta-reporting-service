@@ -1,4 +1,4 @@
-apiVersion: extensions/v1beta1
+apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: __APPNAME__
@@ -7,6 +7,9 @@ metadata:
 spec:
   replicas: __REPLICA__
   revisionHistoryLimit: 1
+  selector:
+    matchLabels:
+      app: __APPNAME__
   strategy:
     type: RollingUpdate
   template:
