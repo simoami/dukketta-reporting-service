@@ -1,314 +1,247 @@
-swagger: '2.0'
+openapi: 3.0.0
 info:
   title: Reporting Service API
   version: '1.0'
-host: localhost
-basePath: "/api"
-schemes:
-- http
-- https
-consumes:
-- application/json
-produces:
-- application/json
 tags:
-- name: reporting
+  - name: reporting
 paths:
-  "/reporting/profitLoss/project":
+  /reporting/fs/project:
+    post:
+      operationId: app.api.get_project_reports_by_form
+      tags:
+        - reporting
+      parameters:
+        - in: query
+          name: period
+          description: Indicates if the report should be yearly or monthly
+          schema:
+            type: string
+            default: yearly
+      requestBody:
+        $ref: '#/components/requestBodies/app.api.get_project_pl_report_by_formBody'
+      description: Return all the FS reports for a whole project
+      summary: Get all the FS Project output
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/MultiReportOutput'
+                  - $ref: '#/components/schemas/CommonResponse'
+              examples:
+                response:
+                  value:
+                    txnId: '4815956715381800'
+                    datetime: '2019-02-17T16:32:46.449Z'
+                    errors: []
+                    report:
+                      - id: direct
+                        title: Direct
+                        totalLabel: Total Direct
+                        total:
+                          - 99999.99
+                          - 0
+                          - 0
+                        items:
+                          - id: revenue
+                            title: Revenue
+                            total:
+                              - 99999.99
+                              - 0
+                              - 0
+                            flows:
+                              - id: 48dfd6db-3b90-47aa-97df-a8c6be0685bc
+                                total:
+                                  - 99999.99
+                                  - 0
+                                  - 0
+  /reporting/profitLoss/project:
     post:
       operationId: app.api.get_project_pl_report_by_form
       tags:
-      - reporting
-      consumes:
-      - application/json
-      produces:
-      - application/json
+        - reporting
       parameters:
-      - in: query
-        name: period
-        type: string
-        description: Indicates if the report should be yearly or monthly
-        default: yearly
-      - in: body
-        name: body
-        description: Project and flow data with pricing, forecast and seasonality
-        schema:
-          type: object
-          properties:
-            minYears:
-              type: integer
-              default: 0
-            project:
-              "$ref": "#/definitions/ProjectInput"
-            flows:
-              type: array
-              items:
-                "$ref": "#/definitions/FlowInput"
+        - in: query
+          name: period
+          description: Indicates if the report should be yearly or monthly
+          schema:
+            type: string
+            default: yearly
+      requestBody:
+        $ref: '#/components/requestBodies/app.api.get_project_pl_report_by_formBody'
       description: Return Profit & Loss report for a whole project
       summary: Get Project Profit & Loss output
       responses:
         '200':
           description: ''
-          schema:
-            allOf:
-            - "$ref": "#/definitions/ReportOutput"
-            - "$ref": "#/definitions/CommonResponse"
-          examples:
+          content:
             application/json:
-              txnId: '4815956715381800'
-              datetime: '2019-02-17T16:32:46.449Z'
-              errors: []
-              report:
-              - id: direct
-                title: Direct
-                totalLabel: Total Direct
-                total:
-                - 99999.99
-                - 0
-                - 0
-                items:
-                - id: revenue
-                  title: Revenue
-                  total:
-                  - 99999.99
-                  - 0
-                  - 0
-                  flows:
-                  - id: 48dfd6db-3b90-47aa-97df-a8c6be0685bc
-                    total:
-                    - 99999.99
-                    - 0
-                    - 0
-  "/reporting/profitLoss/flow":
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ReportOutput'
+                  - $ref: '#/components/schemas/CommonResponse'
+              examples:
+                response:
+                  value:
+                    txnId: '4815956715381800'
+                    datetime: '2019-02-17T16:32:46.449Z'
+                    errors: []
+                    report:
+                      profitLoss:
+                        - id: direct
+                          title: Direct
+                          totalLabel: Total Direct
+                          total:
+                            - 99999.99
+                            - 0
+                            - 0
+                          items:
+                            - id: revenue
+                              title: Revenue
+                              total:
+                                - 99999.99
+                                - 0
+                                - 0
+                              flows:
+                                - id: 48dfd6db-3b90-47aa-97df-a8c6be0685bc
+                                  total:
+                                    - 99999.99
+                                    - 0
+                                    - 0
+                          cashFlow: []
+                          balanceSheet: []
+  /reporting/profitLoss/flow:
     post:
       description: Return P&L output for a single flow
       summary: Get Flow P&L output
       operationId: app.api.get_flow_pl_report_by_form
       tags:
-      - reporting
-      consumes:
-      - application/json
-      produces:
-      - application/json
+        - reporting
       parameters:
-      - in: query
-        name: period
-        type: string
-        description: Indicates if the output should be yearly or monthly
-        default: yearly
-      - in: body
-        name: body
-        schema:
-          type: object
-          properties:
-            flow:
-              "$ref": "#/definitions/FlowInput"
-            project:
-              "$ref": "#/definitions/ProjectInput"
-        description: Flow data with pricing, forecast and seasonality
-        x-examples:
-          application/json:
-            flow:
-              id: '123456789'
-              name: Revenue
-              description: ''
-              type: inflow
-              assetUsefulLife: 0
-              balanceSheet: equity
-              balanceSheetSubcategory: retained-earnings
-              profitLoss: direct
-              profitLossSubcategory: revenue
-              cashFlow: operating
-              pricing:
-                cash:
-                - 0
-                - 120
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                recognition:
-                - 120
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                invoice:
-                - 0
-                - 120
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-              forecast:
-                price:
-                - 120
-                - 123.6
-                - 127.31
-                - 131.13
-                quantity:
-                - 100
-                - 103
-                - 106
-                - 109
-              seasonality:
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
+        - in: query
+          name: period
+          description: Indicates if the output should be yearly or monthly
+          schema:
+            type: string
+            default: yearly
+      requestBody:
+        $ref: '#/components/requestBodies/app.api.get_flow_pl_report_by_formBody'
       responses:
         '200':
           description: ''
-          schema:
-            allOf:
-            - "$ref": "#/definitions/ReportOutput"
-            - "$ref": "#/definitions/CommonResponse"
-          examples:
+          content:
             application/json:
-              txnId: '4815956715381800'
-              datetime: '2019-02-17T16:32:46.449Z'
-              errors: []
-              report:
-              - id: direct
-                title: Direct
-                totalLabel: Total Direct
-                total:
-                - 99999.99
-                - 0
-                - 0
-                items:
-                - id: revenue
-                  title: Revenue
-                  total:
-                  - 99999.99
-                  - 0
-                  - 0
-                  flows:
-                  - id: 48dfd6db-3b90-47aa-97df-a8c6be0685bc
-                    total:
-                    - 99999.99
-                    - 0
-                    - 0
-  "/reporting/balanceSheet/project":
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ReportOutput'
+                  - $ref: '#/components/schemas/CommonResponse'
+              examples:
+                response:
+                  value:
+                    txnId: '4815956715381800'
+                    datetime: '2019-02-17T16:32:46.449Z'
+                    errors: []
+                    report:
+                      - id: direct
+                        title: Direct
+                        totalLabel: Total Direct
+                        total:
+                          - 99999.99
+                          - 0
+                          - 0
+                        items:
+                          - id: revenue
+                            title: Revenue
+                            total:
+                              - 99999.99
+                              - 0
+                              - 0
+                            flows:
+                              - id: 48dfd6db-3b90-47aa-97df-a8c6be0685bc
+                                total:
+                                  - 99999.99
+                                  - 0
+                                  - 0
+  /reporting/balanceSheet/project:
     post:
       operationId: app.api.get_project_bs_report_by_form
       tags:
-      - reporting
-      consumes:
-      - application/json
-      produces:
-      - application/json
+        - reporting
       parameters:
-      - in: query
-        name: period
-        type: string
-        description: Indicates if the report should be yearly or monthly
-        default: yearly
-      - in: body
-        name: body
-        description: Project and flow data with pricing, forecast and seasonality
-        schema:
-          type: object
-          properties:
-            minYears:
-              type: integer
-              default: 0
-            project:
-              "$ref": "#/definitions/ProjectInput"
-            flows:
-              type: array
-              items:
-                "$ref": "#/definitions/FlowInput"
+        - in: query
+          name: period
+          description: Indicates if the report should be yearly or monthly
+          schema:
+            type: string
+            default: yearly
+      requestBody:
+        $ref: '#/components/requestBodies/app.api.get_project_pl_report_by_formBody'
       description: Return Balance Sheet report for a whole project
       summary: Get Project Balance Sheet output
       responses:
         '200':
           description: ''
-          schema:
-            allOf:
-            - "$ref": "#/definitions/ReportOutput"
-            - "$ref": "#/definitions/CommonResponse"
-          examples:
+          content:
             application/json:
-              txnId: '4815956715381800'
-              datetime: '2019-02-17T16:32:46.449Z'
-              errors: []
-              report:
-              - id: direct
-                title: Direct
-                totalLabel: Total Direct
-                total:
-                - 99999.99
-                - 0
-                - 0
-                items:
-                - id: revenue
-                  title: Revenue
-                  total:
-                  - 99999.99
-                  - 0
-                  - 0
-                  flows:
-                  - id: 48dfd6db-3b90-47aa-97df-a8c6be0685bc
-                    total:
-                    - 99999.99
-                    - 0
-                    - 0
-  "/reporting/balanceSheet/flow":
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ReportOutput'
+                  - $ref: '#/components/schemas/CommonResponse'
+              examples:
+                response:
+                  value:
+                    txnId: '4815956715381800'
+                    datetime: '2019-02-17T16:32:46.449Z'
+                    errors: []
+                    report:
+                      - id: direct
+                        title: Direct
+                        totalLabel: Total Direct
+                        total:
+                          - 99999.99
+                          - 0
+                          - 0
+                        items:
+                          - id: revenue
+                            title: Revenue
+                            total:
+                              - 99999.99
+                              - 0
+                              - 0
+                            flows:
+                              - id: 48dfd6db-3b90-47aa-97df-a8c6be0685bc
+                                total:
+                                  - 99999.99
+                                  - 0
+                                  - 0
+  /reporting/balanceSheet/flow:
     post:
       operationId: app.api.get_flow_bs_report_by_form
       tags:
-      - reporting
-      consumes:
-      - application/json
-      produces:
-      - application/json
+        - reporting
       parameters:
-      - in: query
-        name: period
-        type: string
-        description: Indicates if the output should be yearly or monthly
-        default: yearly
-      - in: body
-        name: body
-        description: Flow data with pricing, forecast and seasonality
-        schema:
-          type: object
-          properties:
-            minYears:
-              type: integer
-              default: 0
-            flow:
-              "$ref": "#/definitions/FlowInput"
-            project:
-              "$ref": "#/definitions/ProjectInput"
+        - in: query
+          name: period
+          description: Indicates if the output should be yearly or monthly
+          schema:
+            type: string
+            default: yearly
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                minYears:
+                  type: integer
+                  default: 0
+                flow:
+                  $ref: '#/components/schemas/FlowInput'
+                project:
+                  $ref: '#/components/schemas/ProjectInput'
+        description: 'Flow data with pricing, forecast and seasonality'
         x-examples:
           application/json:
             flow:
@@ -324,674 +257,686 @@ paths:
               cashFlow: operating
               pricing:
                 cash:
-                - 0
-                - 120
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
+                  - 0
+                  - 120
+                  - 0
+                  - 0
+                  - 0
+                  - 0
+                  - 0
+                  - 0
+                  - 0
+                  - 0
+                  - 0
+                  - 0
                 recognition:
-                - 120
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
+                  - 120
+                  - 0
+                  - 0
+                  - 0
+                  - 0
+                  - 0
+                  - 0
+                  - 0
+                  - 0
+                  - 0
+                  - 0
+                  - 0
                 invoice:
-                - 0
-                - 120
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
+                  - 0
+                  - 120
+                  - 0
+                  - 0
+                  - 0
+                  - 0
+                  - 0
+                  - 0
+                  - 0
+                  - 0
+                  - 0
+                  - 0
               forecast:
                 price:
-                - 120
-                - 123.6
-                - 127.31
-                - 131.13
+                  - 120
+                  - 123.6
+                  - 127.31
+                  - 131.13
                 quantity:
-                - 100
-                - 103
-                - 106
-                - 109
+                  - 100
+                  - 103
+                  - 106
+                  - 109
               seasonality:
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
+                - 8.333333
+                - 8.333333
+                - 8.333333
+                - 8.333333
+                - 8.333333
+                - 8.333333
+                - 8.333333
+                - 8.333333
+                - 8.333333
+                - 8.333333
+                - 8.333333
+                - 8.333333
       description: Return Balance Sheet output for a single flow
       summary: Get Flow Balance Sheet output
       responses:
         '200':
           description: ''
-          schema:
-            allOf:
-            - "$ref": "#/definitions/ReportOutput"
-            - "$ref": "#/definitions/CommonResponse"
-          examples:
+          content:
             application/json:
-              txnId: '4815956715381800'
-              datetime: '2019-02-17T16:32:46.449Z'
-              errors: []
-              report:
-              - id: direct
-                title: Direct
-                totalLabel: Total Direct
-                total:
-                - 99999.99
-                - 0
-                - 0
-                items:
-                - id: revenue
-                  title: Revenue
-                  total:
-                  - 99999.99
-                  - 0
-                  - 0
-                  flows:
-                  - id: 48dfd6db-3b90-47aa-97df-a8c6be0685bc
-                    total:
-                    - 99999.99
-                    - 0
-                    - 0
-  "/reporting/cashFlow/project":
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ReportOutput'
+                  - $ref: '#/components/schemas/CommonResponse'
+              examples:
+                response:
+                  value:
+                    txnId: '4815956715381800'
+                    datetime: '2019-02-17T16:32:46.449Z'
+                    errors: []
+                    report:
+                      - id: direct
+                        title: Direct
+                        totalLabel: Total Direct
+                        total:
+                          - 99999.99
+                          - 0
+                          - 0
+                        items:
+                          - id: revenue
+                            title: Revenue
+                            total:
+                              - 99999.99
+                              - 0
+                              - 0
+                            flows:
+                              - id: 48dfd6db-3b90-47aa-97df-a8c6be0685bc
+                                total:
+                                  - 99999.99
+                                  - 0
+                                  - 0
+  /reporting/cashFlow/project:
     post:
       operationId: app.api.get_project_cf_report_by_form
       tags:
-      - reporting
-      consumes:
-      - application/json
-      produces:
-      - application/json
+        - reporting
       parameters:
-      - in: query
-        name: period
-        type: string
-        description: Indicates if the report should be yearly or monthly
-        default: yearly
-      - in: body
-        name: body
-        description: Project and flow data with pricing, forecast and seasonality
-        schema:
-          type: object
-          properties:
-            minYears:
-              type: integer
-              default: 0
-            project:
-              "$ref": "#/definitions/ProjectInput"
-            flows:
-              type: array
-              items:
-                "$ref": "#/definitions/FlowInput"
+        - in: query
+          name: period
+          description: Indicates if the report should be yearly or monthly
+          schema:
+            type: string
+            default: yearly
+      requestBody:
+        $ref: '#/components/requestBodies/app.api.get_project_pl_report_by_formBody'
       description: Return the Stemant of Cash Flow report for a whole project
       summary: Get Project Balance Sheet output
       responses:
         '200':
           description: ''
-          schema:
-            allOf:
-            - "$ref": "#/definitions/ReportOutput"
-            - "$ref": "#/definitions/CommonResponse"
-          examples:
+          content:
             application/json:
-              txnId: '4815956715381800'
-              datetime: '2019-02-17T16:32:46.449Z'
-              errors: []
-              report:
-              - id: direct
-                title: Direct
-                totalLabel: Total Direct
-                total:
-                - 99999.99
-                - 0
-                - 0
-                items:
-                - id: revenue
-                  title: Revenue
-                  total:
-                  - 99999.99
-                  - 0
-                  - 0
-                  flows:
-                  - id: 48dfd6db-3b90-47aa-97df-a8c6be0685bc
-                    total:
-                    - 99999.99
-                    - 0
-                    - 0
-  "/reporting/cashFlow/flow":
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ReportOutput'
+                  - $ref: '#/components/schemas/CommonResponse'
+              examples:
+                response:
+                  value:
+                    txnId: '4815956715381800'
+                    datetime: '2019-02-17T16:32:46.449Z'
+                    errors: []
+                    report:
+                      - id: direct
+                        title: Direct
+                        totalLabel: Total Direct
+                        total:
+                          - 99999.99
+                          - 0
+                          - 0
+                        items:
+                          - id: revenue
+                            title: Revenue
+                            total:
+                              - 99999.99
+                              - 0
+                              - 0
+                            flows:
+                              - id: 48dfd6db-3b90-47aa-97df-a8c6be0685bc
+                                total:
+                                  - 99999.99
+                                  - 0
+                                  - 0
+  /reporting/cashFlow/flow:
     post:
       operationId: app.api.get_flow_cf_report_by_form
       tags:
-      - reporting
-      consumes:
-      - application/json
-      produces:
-      - application/json
+        - reporting
       parameters:
-      - in: query
-        name: period
-        type: string
-        description: Indicates if the output should be yearly or monthly
-        default: yearly
-      - in: body
-        name: body
-        schema:
-          type: object
-          properties:
-            flow:
-              "$ref": "#/definitions/FlowInput"
-            project:
-              "$ref": "#/definitions/ProjectInput"
-        description: Flow data with pricing, forecast and seasonality
-        x-examples:
-          application/json:
-            flow:
-              id: '123456789'
-              name: Revenue
-              description: ''
-              type: inflow
-              assetUsefulLife: 0
-              balanceSheet: equity
-              balanceSheetSubcategory: retained-earnings
-              profitLoss: direct
-              profitLossSubcategory: revenue
-              cashFlow: operating
-              pricing:
-                cash:
-                - 0
-                - 120
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                recognition:
-                - 120
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                invoice:
-                - 0
-                - 120
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-                - 0
-              forecast:
-                price:
-                - 120
-                - 123.6
-                - 127.31
-                - 131.13
-                quantity:
-                - 100
-                - 103
-                - 106
-                - 109
-              seasonality:
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
-              - 8.333333
+        - in: query
+          name: period
+          description: Indicates if the output should be yearly or monthly
+          schema:
+            type: string
+            default: yearly
+      requestBody:
+        $ref: '#/components/requestBodies/app.api.get_flow_pl_report_by_formBody'
       description: Return Cash Flow output for a single flow
       summary: Get Flow CashFlow output
       responses:
         '200':
           description: ''
-          schema:
-            allOf:
-            - "$ref": "#/definitions/ReportOutput"
-            - "$ref": "#/definitions/CommonResponse"
-          examples:
+          content:
             application/json:
-              txnId: '4815956715381800'
-              datetime: '2019-02-17T16:32:46.449Z'
-              errors: []
-              report:
-              - id: direct
-                title: Direct
-                totalLabel: Total Direct
-                total:
-                - 99999.99
-                - 0
-                - 0
-                items:
-                - id: revenue
-                  title: Revenue
-                  total:
-                  - 99999.99
-                  - 0
-                  - 0
-                  flows:
-                  - id: 48dfd6db-3b90-47aa-97df-a8c6be0685bc
-                    total:
-                    - 99999.99
-                    - 0
-                    - 0
-  "/reporting/amortizationSchedule":
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ReportOutput'
+                  - $ref: '#/components/schemas/CommonResponse'
+              examples:
+                response:
+                  value:
+                    txnId: '4815956715381800'
+                    datetime: '2019-02-17T16:32:46.449Z'
+                    errors: []
+                    report:
+                      - id: direct
+                        title: Direct
+                        totalLabel: Total Direct
+                        total:
+                          - 99999.99
+                          - 0
+                          - 0
+                        items:
+                          - id: revenue
+                            title: Revenue
+                            total:
+                              - 99999.99
+                              - 0
+                              - 0
+                            flows:
+                              - id: 48dfd6db-3b90-47aa-97df-a8c6be0685bc
+                                total:
+                                  - 99999.99
+                                  - 0
+                                  - 0
+  /reporting/amortizationSchedule:
     post:
       responses:
         '200':
           description: ''
-          schema:
-            allOf:
-            - "$ref": "#/definitions/AmortizationOutput"
-            - "$ref": "#/definitions/CommonResponse"
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/AmortizationOutput'
+                  - $ref: '#/components/schemas/CommonResponse'
       summary: Get Loan amortization schedule
       operationId: app.api.get_loan_amortization_schedule_by_form
       tags:
-      - reporting
-      consumes:
-      - application/json
-      produces:
-      - application/json
+        - reporting
       description: Calculate loan amortization and generate payment schedule
-      parameters:
-        - in: body
-          name: body
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoanData'
+servers:
+  - url: 'http://localhost/api'
+  - url: 'https://localhost/api'
+components:
+  requestBodies:
+    app.api.get_project_pl_report_by_formBody:
+      content:
+        application/json:
           schema:
-            "$ref": "#/definitions/LoanData"
-
-definitions:
-  ReportOutput:
-    title: ReportOutput
-    type: object
-    properties:
-      data:
-        type: array
-        items:
-          "$ref": "#/definitions/ReportOutput"
-      dataLabels:
-        type: array
-        items:
+            type: object
+            properties:
+              minYears:
+                type: integer
+                default: 0
+              project:
+                $ref: '#/components/schemas/ProjectInput'
+              flows:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FlowInput'
+      description: 'Project and flow data with pricing, forecast and seasonality'
+    app.api.get_flow_pl_report_by_formBody:
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              flow:
+                $ref: '#/components/schemas/FlowInput'
+              project:
+                $ref: '#/components/schemas/ProjectInput'
+      description: 'Flow data with pricing, forecast and seasonality'
+      x-examples:
+        application/json:
+          flow:
+            id: '123456789'
+            name: Revenue
+            description: ''
+            type: inflow
+            assetUsefulLife: 0
+            balanceSheet: equity
+            balanceSheetSubcategory: retained-earnings
+            profitLoss: direct
+            profitLossSubcategory: revenue
+            cashFlow: operating
+            pricing:
+              cash:
+                - 0
+                - 120
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+              recognition:
+                - 120
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+              invoice:
+                - 0
+                - 120
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+                - 0
+            forecast:
+              price:
+                - 120
+                - 123.6
+                - 127.31
+                - 131.13
+              quantity:
+                - 100
+                - 103
+                - 106
+                - 109
+            seasonality:
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+              - 8.333333
+  schemas:
+    ReportOutput:
+      title: ReportOutput
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportOutputItem'
+        dataLabels:
+          type: array
+          items:
+            type: string
+        date:
           type: string
-      date:
-        type: string
-        format: date-time
-      duration:
-        type: integer
-        description: Time consumed to generate the report in ms
-      name:
-        type: string
-      reportName:
-        type: string
-      scope:
-        type: string
-  ReportOutputItem:
-    type: object
-    title: ReportOutputItem
-    properties:
-      id:
-        type: string
-      title:
-        type: string
-      type:
-        type: string
-        enum:
-        - category
-        - section
-        - total
-        - item
-      totalLabel:
-        type: string
-      total:
-        type: array
+          format: date-time
+        duration:
+          type: integer
+          description: Time consumed to generate the report in ms
+        name:
+          type: string
+        reportName:
+          type: string
+        scope:
+          type: string
+    ReportOutputItem:
+      type: object
+      title: ReportOutputItem
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        type:
+          type: string
+          enum:
+            - category
+            - section
+            - total
+            - item
+        totalLabel:
+          type: string
+        total:
+          type: array
+          items:
+            type: number
         items:
-          type: number
-      items:
-        type: array
-        items:
-        - "$ref": "#/definitions/ReportOutputItem"
-      hasLineItems:
-        type: boolean
-        default: false
-      collapsed:
-        type: boolean
-        default: true
-    required:
-    - id
-  ReportFlow:
-    type: object
-    title: ReportFlow
-    properties:
-      id:
-        type: string
-      name:
-        type: string
-      type:
-        type: string
-        enum:
-        - inflow
-        - outflow
-        - loan
-      projectId:
-        type: string
-      entityId:
-        type: string
-      groupId:
-        type: string
-      total:
-        type: array
-        items:
-          type: number
-    required:
-    - id
-    - type
-  CommonResponse:
-    type: object
-    title: CommonResponse
-    description: Common body for all responses
-    properties:
-      txnId:
-        type: string
-      datetime:
-        type: string
-      errors:
-        type: array
-        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportOutputItem'
+        hasLineItems:
+          type: boolean
+          default: false
+        collapsed:
+          type: boolean
+          default: true
+      required:
+        - id
+    ReportFlow:
+      type: object
+      title: ReportFlow
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+          enum:
+            - inflow
+            - outflow
+            - loan
+        projectId:
+          type: string
+        entityId:
+          type: string
+        groupId:
+          type: string
+        total:
+          type: array
+          items:
+            type: number
+      required:
+        - id
+        - type
+    CommonResponse:
+      type: object
+      title: CommonResponse
+      description: Common body for all responses
+      properties:
+        txnId:
+          type: string
+        datetime:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+    ProjectInput:
+      type: object
+      title: ProjectInput
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        startPeriod:
+          type: string
+        fiscalStartMonth:
+          type: integer
+          default: 1
+    FlowInput:
+      type: object
+      title: FlowInput
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+          enum:
+            - inflow
+            - outflow
+            - loan
+        groupId:
+          type: string
+        assetUsefulLife:
+          type: integer
+          default: 0
+        startPeriod:
+          type: integer
+        balanceSheet:
+          type: string
+          enum:
+            - assets
+            - liabilities
+            - equity
+        balanceSheetSubcategory:
+          enum:
+            - null
+            - ''
+            - cash
+            - receivables
+            - prepaid-expenses
+            - accrued-income
+            - work-process
+            - accumulated-depreciation
+            - inventory
+            - securities
+            - other-assets
+            - 'accrued-expenses,'
+            - payables
+            - unearned-income
+            - debt
+            - other-liabilities
+            - retained-earnings
+            - other-equity
+            - funding
+          nullable: true
+          type: string
+        profitLoss:
+          type: string
+          enum:
+            - direct
+            - indirect
+            - taxes
+            - dividends
+            - none
+        profitLossSubcategory:
+          enum:
+            - null
+            - ''
+            - revenue
+            - cogs
+            - sga
+            - unusual-income
+            - unusual-expense
+            - other-income
+            - other-expense
+            - interest-income
+            - interest-expense
+            - taxes-operating
+            - taxes-financing
+            - taxes-investing
+            - dividends
+            - depreciation
+          nullable: true
+          type: string
+        cashFlow:
+          type: string
+          enum:
+            - operating
+            - investing
+            - financing
+        pricing:
           type: object
-  ProjectInput:
-    type: object
-    title: ProjectInput
-    properties:
-      id:
-        type: string
-      name:
-        type: string
-      startPeriod:
-        type: string
-      fiscalStartMonth:
-        type: integer
-        default: 1
-  FlowInput:
-    type: object
-    title: FlowInput
-    properties:
-      id:
-        type: string
-      name:
-        type: string
-      type:
-        type: string
-        enum:
-        - inflow
-        - outflow
-        - loan
-      groupId:
-        type: string
-      assetUsefulLife:
-        type: integer
-        default: 0
-      startPeriod:
-        type: integer
-      balanceSheet:
-        type: string
-        enum:
-        - assets
-        - liabilities
-        - equity
-      balanceSheetSubcategory:
+          properties:
+            cash:
+              type: array
+              format: float
+              items:
+                type: number
+            recognition:
+              type: array
+              format: float
+              items:
+                type: number
+            invoice:
+              type: array
+              format: float
+              items:
+                type: number
+        forecast:
+          type: object
+          properties:
+            price:
+              type: array
+              format: float
+              items:
+                type: number
+            quantity:
+              type: array
+              format: float
+              items:
+                type: number
+        seasonality:
+          type: array
+          format: float
+          items:
+            type: number
+    ReportEntity:
+      type: object
+      title: ReportEntity
+      properties:
+        id:
+          type: string
+        title:
+          type: string
         type:
-        - string
-        - 'null'
-        enum:
-        -
-        - ''
-        - cash
-        - receivables
-        - prepaid-expenses
-        - accrued-income
-        - work-process
-        - accumulated-depreciation
-        - inventory
-        - securities
-        - other-assets
-        - accrued-expenses,
-        - payables
-        - unearned-income
-        - debt
-        - other-liabilities
-        - retained-earnings
-        - other-equity
-        - funding
-      profitLoss:
-        type: string
-        enum:
-        - direct
-        - indirect
-        - taxes
-        - dividends
-        - none
-      profitLossSubcategory:
+          type: string
+          enum:
+            - entity
+          default: entity
+        projectId:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportGroup'
+        total:
+          type: array
+          items:
+            type: number
+      required:
+        - id
+        - type
+    ReportGroup:
+      type: object
+      title: ReportGroup
+      properties:
+        id:
+          type: string
+        title:
+          type: string
         type:
-        - string
-        - 'null'
-        enum:
-        -
-        - ''
-        - revenue
-        - cogs
-        - sga
-        - unusual-income
-        - unusual-expense
-        - other-income
-        - other-expense
-        - interest-income
-        - interest-expense
-        - taxes-operating
-        - taxes-financing
-        - taxes-investing
-        - dividends
-        - depreciation
-      cashFlow:
-        type: string
-        enum:
-        - operating
-        - investing
-        - financing
-      pricing:
-        type: object
-        properties:
-          cash:
-            type: array
-            format: float
-            items:
-              type: number
-          recognition:
-            type: array
-            format: float
-            items:
-              type: number
-          invoice:
-            type: array
-            format: float
-            items:
-              type: number
-      forecast:
-        type: object
-        properties:
-          price:
-            type: array
-            format: float
-            items:
-              type: number
-          quantity:
-            type: array
-            format: float
-            items:
-              type: number
-      seasonality:
-        type: array
-        format: float
-        items:
+          type: string
+          default: group
+          enum:
+            - group
+        entityId:
+          type: string
+        flows:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportFlow'
+        total:
+          type: array
+          items:
+            type: number
+      required:
+        - id
+        - type
+    LoanData:
+      type: object
+      title: LoanData
+      properties:
+        loanType:
+          type: string
+        loanAmount:
           type: number
-#      loanData:
-#        "$ref": "#/definitions/LoanData"
-#      loanData:
-#        nullable: true
-#        allOf:
-#          $ref: '#/definitions/LoanData'
-
-  ReportEntity:
-    type: object
-    title: ReportEntity
-    properties:
-      id:
-        type: string
-      title:
-        type: string
-      type:
-        type: string
-        enum:
-        - entity
-        default: entity
-      projectId:
-        type: string
-      items:
-        type: array
-        items:
-          "$ref": "#/definitions/ReportGroup"
-      total:
-        type: array
-        items:
+        loanTerm:
+          type: integer
+        interestRate:
           type: number
-    required:
-    - id
-    - type
-  ReportGroup:
-    type: object
-    title: ReportGroup
-    properties:
-      id:
-        type: string
-      title:
-        type: string
-      type:
-        type: string
-        default: group
-        enum:
-        - group
-      entityId:
-        type: string
-      flows:
-        type: array
-        items:
-          "$ref": "#/definitions/ReportFlow"
-      total:
-        type: array
-        items:
+        paymentsPerYear:
           type: number
-    required:
-    - id
-    - type
-  LoanData:
-    type: object
-    title: LoanData
-    properties:
-      loanType:
-        type: string
-      loanAmount:
-        type: number
-      loanTerm:
-        type: integer
-      interestRate:
-        type: number
-      paymentsPerYear:
-        type: number
-      compoundFrequency:
-        type: number
-      extraPayment:
-        type: number
-      finalAmount:
-        type: number
-      interestOnlyPeriod:
-        type: integer
-  AmortizationOutput:
-    type: object
-    title: AmortizationOutput
-    properties:
-      periodInterestRate:
-        type: number
-      monthlyInterestRate:
-        type: number
-      totalPayments:
-        type: number
-      totalInterest:
-        type: number
-      periodPayment:
-        type: number
-      periodPaymentInterestOnly:
-        type: number
-      schedule:
-        type: array
-        items:
-          "$ref": "#/definitions/InstallmentSchedule"
-  InstallmentSchedule:
-    type: object
-    title: InstallmentSchedule
-    properties:
-      monthlyInstallment:
-        type: number
-      principal:
-        type: number
-      interest:
-        type: number
-      interestAccrued:
-        type: number
-      balance:
-        type: number
+        compoundFrequency:
+          type: number
+        extraPayment:
+          type: number
+        finalAmount:
+          type: number
+        interestOnlyPeriod:
+          type: integer
+    AmortizationOutput:
+      type: object
+      title: AmortizationOutput
+      properties:
+        periodInterestRate:
+          type: number
+        monthlyInterestRate:
+          type: number
+        totalPayments:
+          type: number
+        totalInterest:
+          type: number
+        periodPayment:
+          type: number
+        periodPaymentInterestOnly:
+          type: number
+        schedule:
+          type: array
+          items:
+            $ref: '#/components/schemas/InstallmentSchedule'
+    InstallmentSchedule:
+      type: object
+      title: InstallmentSchedule
+      properties:
+        monthlyInstallment:
+          type: number
+        principal:
+          type: number
+        interest:
+          type: number
+        interestAccrued:
+          type: number
+        balance:
+          type: number
+    MultiReportOutput:
+      title: MultiReportOutput
+      type: object
+      properties:
+        profitLoss:
+          $ref: '#/components/schemas/ReportOutput'
+        cashFlow:
+          $ref: '#/components/schemas/ReportOutput'
+        balanceSheet:
+          $ref: '#/components/schemas/ReportOutput'
