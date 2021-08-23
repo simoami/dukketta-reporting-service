@@ -1,4 +1,6 @@
 import logging
+
+from models.multi_report_output import MultiReportOutput
 from src.models import InputProjectContainer, InputFlowContainer, ReportOutput
 from .bs_service import BSService
 from .pl_service import PLService
@@ -71,3 +73,16 @@ class FlowService:
             logger.info("Computing %s BS report for project %s with %d flows", period, project_container.project.id, len(project_container.flows))
 
         return self._bs_service.build_project_report(project_container, period)
+
+    def build_project_reports(self, project_container: InputProjectContainer, period: str) -> MultiReportOutput:
+
+        if period not in {'yearly', 'quarterly', 'monthly}'}:
+            logger.info('Computing month %s BS report for project %s with %d flows', period, project_container.project.id, len(project_container.flows))
+        else:
+            logger.info("Computing %s BS report for project %s with %d flows", period, project_container.project.id, len(project_container.flows))
+
+        return MultiReportOutput(
+            profit_loss=self._pl_service.build_project_report(project_container, period),
+            cash_flow=self._cf_service.build_project_report(project_container, period),
+            balance_sheet=self._bs_service.build_project_report(project_container, period),
+        )

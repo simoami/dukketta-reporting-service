@@ -17,7 +17,7 @@ install_requires = [
     'python-json-logger==0.1.10',
     'typing-inspect==0.4.0',
     'python-dateutil==2.8.0',
-    'joblib==0.13.2'
+    'joblib==1.0.1'
     # 'gunicorn'
 ]
 

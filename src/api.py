@@ -54,6 +54,11 @@ class Api:
         report = self._flow_service.build_project_bs_report(project_container, period)
         return self.wrap_response({'report': report.to_dict()})
 
+    async def get_project_reports_by_form(self, body: dict, period: str) -> Response:
+        project_container = InputProjectContainer.from_dict(body)
+        report = self._flow_service.build_project_reports(project_container, period)
+        return self.wrap_response({'report': report.to_dict()})
+
     async def get_loan_amortization_schedule_by_form(self, body: dict) -> Response:
         loan_data = LoanData.from_dict(body)
         amort = generate_payment_schedule(
