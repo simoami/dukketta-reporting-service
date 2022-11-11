@@ -5,8 +5,9 @@ jobs:
       - image: circleci/python:3.7.2 # primary container for the build job
     steps:
       - checkout
-      - run: sudo chown -R circleci:circleci /usr/local/bin
-      - run: sudo chown -R circleci:circleci /usr/local/lib/python3.7/site-packages
+      - run: |
+          sudo chown -R circleci:circleci /usr/local/bin
+          sudo chown -R circleci:circleci /usr/local/lib/python3.7/site-packages
       # Download and cache dependencies
       - restore_cache:
           keys:
@@ -67,8 +68,6 @@ jobs:
       - restore_cache:
           keys:
             - v1-{{ .Branch }}
-          paths:
-            - /caches/image.tar
       - run:
           name: Load Docker image layer cache
           command: |
