@@ -1,7 +1,8 @@
 uvloop==0.14.0
-aiohttp==3.6.2
-connexion[aiohttp]==2.7.0
+aiohttp==3.7.4
+connexion[aiohttp]==2.9.0
 python-json-logger==0.1.10
 typing-inspect==0.4.0
 python-dateutil==2.8.0
 joblib==1.0.1
+fiscalyear==0.3.2

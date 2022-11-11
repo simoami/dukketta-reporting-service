@@ -24,8 +24,8 @@ import logging
 
 from src.utils.common import nget
 
-cachedir = '/tmp/cache'
-memory = Memory(cachedir=cachedir, verbose=0)
+location = '/tmp/cache'
+memory = Memory(location=location, verbose=0)
 
 logger = logging.getLogger('app.services.pl_service')
 
