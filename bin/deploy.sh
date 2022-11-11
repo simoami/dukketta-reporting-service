@@ -11,7 +11,7 @@ function deploy {
   (
     APP_NAME=$1
     IMAGE_NAME=dukketta/$APP_NAME:$BRANCH
-    REGISTRY_IMAGE_NAME=$REGISTRY_URL/$GOOGLE_PROJECT_ID/$APP_NAME
+    REGISTRY_IMAGE_NAME=$REGISTRY_URL/$APP_NAME
 
     gcloud auth print-access-token | docker login -u oauth2accesstoken --password-stdin https://$REGISTRY_URL
     docker push $REGISTRY_IMAGE_NAME
