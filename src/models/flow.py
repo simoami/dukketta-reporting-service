@@ -74,7 +74,30 @@ class FlowForecast(BaseModel):
     }
     # price: List[float]
     # quantity: List[float]
+    def __init__(self, price=None, quantity=None):
+        self._price = []
+        self._quantity = []
 
+        if price is not None:
+            self.price = price
+        if quantity is not None:
+            self.quantity = quantity
+
+    @property
+    def price(self) -> List[float]:
+        return self._price
+
+    @price.setter
+    def price(self, price: List[float]):
+        self._price = price
+
+    @property
+    def quantity(self) -> List[float]:
+        return self._quantity
+
+    @quantity.setter
+    def quantity(self, quantity: List[float]):
+        self._quantity = quantity
 
 class Flow(BaseModel):
 

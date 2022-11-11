@@ -11,13 +11,14 @@ import os.path
 #long_description = open(os.path.join(root_dir, 'README.md')).read()
 
 install_requires = [
-    'aiohttp==3.6.2',
+    'aiohttp==3.7.4',
     'uvloop==0.14.0',
-    'connexion[aiohttp]==2.7.0',
+    'connexion[aiohttp]==2.9.0',
     'python-json-logger==0.1.10',
     'typing-inspect==0.4.0',
     'python-dateutil==2.8.0',
-    'joblib==1.0.1'
+    'joblib==1.0.1',
+    'fiscalyear==0.3.2'
     # 'gunicorn'
 ]
 

@@ -1,6 +1,6 @@
 import logging
 
-from models.multi_report_output import MultiReportOutput
+from src.models.multi_report_output import MultiReportOutput
 from src.models import InputProjectContainer, InputFlowContainer, ReportOutput
 from .bs_service import BSService
 from .pl_service import PLService

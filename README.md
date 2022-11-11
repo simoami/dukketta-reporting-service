@@ -41,6 +41,34 @@ The goal of this project is:
 
     ```
 
+## Running locally via pyenv
+
+1. Check that you have python 3.8 installed. 
+```
+pyenv install --list
+```
+if you need to install it, run:
+```
+pyenv install 3.8.10
+```
+
+2. Initialize the virtual environment
+```
+pyenv virtualenv 3.8.10 dukketta-venv
+```
+
+3. set the local python version:
+```
+pyenv local dukketta-venv
+```
+
+4. install all the requirements:
+```
+python setup.py install
+```
+
+
+
 ## Running via Docker
 
 This is typically used to replicate the production environment or to start the service as a dependency of another service 
