@@ -1,0 +1,17 @@
+# We use node affinity hard preferences to run workload on a preemptible node pool if preemptible VMs are available
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: __APPNAME__
+spec:
+  replicas: 1
+  template:
+    spec:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - preference:
+                matchExpressions:
+                  - key: cloud.google.com/gke-preemptible
+                    operator: Exists
+              weight: 100

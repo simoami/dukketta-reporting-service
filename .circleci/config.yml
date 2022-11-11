@@ -26,10 +26,10 @@ jobs:
             - /usr/local/bin
             - /usr/local/lib/python3.7/site-packages
       # Run tests!
-#      - run:
-#          name: Run tests
-#          command: |
-#            python3 setup.py test
+      #      - run:
+      #          name: Run tests
+      #          command: |
+      #            python3 setup.py test
       - store_test_results:
           path: test-results
       - store_artifacts:
@@ -47,12 +47,12 @@ jobs:
             echo 'export GOOGLE_CLUSTER_NAME="dukketta-cluster-1"' >> $BASH_ENV
             echo 'export GOOGLE_COMPUTE_ZONE="us-east1-b"' >> $BASH_ENV
             echo 'export GOOGLE_PROJECT_ID="wide-hexagon-233522"' >> $BASH_ENV
-            echo 'export REGISTRY_URL="us.gcr.io"' >> $BASH_ENV
+            echo 'export REGISTRY_URL="us-docker.pkg.dev/$GOOGLE_PROJECT_ID/us.gcr.io"' >> $BASH_ENV
             echo 'export APP_NAME="reporting-service"' >> $BASH_ENV
             echo 'export ORG_NAME="dukketta"' >> $BASH_ENV
             echo 'export REPO_NAME="$ORG_NAME/$APP_NAME"' >> $BASH_ENV
             echo 'export IMAGE_NAME="$REPO_NAME:$CIRCLE_BRANCH"' >> $BASH_ENV
-            echo 'export REGISTRY_IMAGE_NAME="$REGISTRY_URL/$GOOGLE_PROJECT_ID/$APP_NAME"' >> $BASH_ENV
+            echo 'export REGISTRY_IMAGE_NAME="$REGISTRY_URL/$APP_NAME"' >> $BASH_ENV
       - run:
           name: Setup Google Cloud SDK
           command: |
@@ -111,4 +111,3 @@ workflows:
               only:
                 - develop
                 - master
-
