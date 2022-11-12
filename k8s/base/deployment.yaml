@@ -4,8 +4,6 @@ metadata:
   name: __APPNAME__
   labels:
     app: __APPNAME__
-  annotations:
-    cluster-autoscaler.kubernetes.io/safe-to-evict: 'true'
 spec:
   revisionHistoryLimit: 1
   selector:
@@ -15,6 +13,8 @@ spec:
     type: RollingUpdate
   template:
     metadata:
+      annotations:
+        cluster-autoscaler.kubernetes.io/safe-to-evict: 'true'
       labels:
         app: __APPNAME__
         env: production
@@ -44,10 +44,10 @@ spec:
             timeoutSeconds: 10
           resources:
             requests:
-              cpu: 200m
+              cpu: 100m
               memory: 250Mi
             limits:
-              cpu: 1000m
+              cpu: 200m
               memory: 512Mi
       volumes:
         - name: cache-volume

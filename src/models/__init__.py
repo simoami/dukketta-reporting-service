@@ -16,3 +16,4 @@ from src.models.report_output_item import ReportOutputItem
 from src.models.loan_data import LoanData
 from src.models.amortization_output import AmortizationOutput
 from src.models.amortization_schedule import AmortizationSchedule
+from src.models.financial_statement_fact import FinancialStatementFact

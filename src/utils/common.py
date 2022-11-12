@@ -128,3 +128,28 @@ def get_period_label(project_start_date: datetime.date, period='yearly', period_
         if is_fiscal:
             return 'FY%d' % fiscal_year
         return '%d' % fiscal_year
+    
+def get_period_dates(project_start_date: datetime.date, period='yearly', period_index: int = 0, fiscal_start_month: int = 1):
+    if project_start_date is None:
+        # set to january 1st of current year
+        project_start_date = datetime.utcnow().replace(microsecond=0)
+        project_start_date = datetime(project_start_date.year, 1, 1)
+
+    is_fiscal = fiscal_start_month > 1
+    if period == 'monthly' or period.isdigit():
+        years = max(0, int(period) - 1) if period.isdigit() else 0
+        date = project_start_date + relativedelta(months=period_index, years=years)
+        fiscal_year = get_fiscal_year(date, fiscal_start_month)
+        return (date, date.replace(year=fiscal_year)  + relativedelta(day=31), fiscal_year)
+
+    elif period == 'quarterly':
+        date = project_start_date + relativedelta(months=period_index * 3)
+        fiscal_year = get_fiscal_year(date, fiscal_start_month)
+        fiscal_quarter = get_fiscal_quarter(date, fiscal_start_month)
+        # return `${months[fiscalQuarter.firstMonth]}-${months[fiscalQuarter.lastMonth]} ${fiscalYear}`
+        return (fiscal_quarter['quarter'], fiscal_year)
+
+    else:
+        date = project_start_date + relativedelta(years=period_index)
+        fiscal_year = get_fiscal_year(date, fiscal_start_month)
+        return '%d' % fiscal_year

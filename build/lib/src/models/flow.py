@@ -1,6 +1,8 @@
 from typing import List
 
 from .base import BaseModel
+from .group import Group
+from .loan_data import LoanData
 
 
 class FlowPricing(BaseModel):
@@ -18,6 +20,46 @@ class FlowPricing(BaseModel):
     # cash: List[float]
     # recognition: List[float]
     # invoice: List[float]
+
+    def __init__(self, cash=None, recognition=None, invoice=None):
+        self._cash = []
+        self._recognition = []
+        self._invoice = []
+
+        if cash is not None:
+            self.cash = cash
+        if recognition is not None:
+            self.recognition = recognition
+        if invoice is not None:
+            self.invoice = invoice
+
+    @property
+    def cash(self) -> str:
+        return self._cash
+
+    @cash.setter
+    def cash(self, cash: str):
+        self._cash = cash
+
+    @property
+    def recognition(self) -> str:
+        return self._recognition
+
+    @recognition.setter
+    def recognition(self, recognition: str):
+        self._recognition = recognition
+
+    @property
+    def invoice(self) -> str:
+        return self._invoice
+
+    @invoice.setter
+    def invoice(self, invoice: str):
+        self._invoice = invoice
+
+
+
+
 
 
 class FlowForecast(BaseModel):
@@ -40,7 +82,8 @@ class Flow(BaseModel):
         'id': str,
         'name': str,
         'type': str,
-        'start_period': str,
+        'group_id': str,
+        'start_offset': int,
         'asset_useful_life': int,
         'balance_sheet': str,
         'balance_sheet_subcategory': str,
@@ -49,14 +92,17 @@ class Flow(BaseModel):
         'cash_flow': str,
         'pricing': FlowPricing,
         'forecast': FlowForecast,
-        'seasonality': List[float]
+        'seasonality': List[float],
+        'group': Group,
+        'loan_data': LoanData
     }
 
     attribute_map = {
         'id': 'id',
         'name': 'name',
         'type': 'type',
-        'start_period': 'startPeriod',
+        'group_id': 'groupId',
+        'start_offset': 'startOffset',
         'asset_useful_life': 'assetUsefulLife',
         'balance_sheet': 'balanceSheet',
         'balance_sheet_subcategory': 'balanceSheetSubcategory',
@@ -65,7 +111,9 @@ class Flow(BaseModel):
         'cash_flow': 'cashFlow',
         'pricing': 'pricing',
         'forecast': 'forecast',
-        'seasonality': 'seasonality'
+        'seasonality': 'seasonality',
+        'group': 'group',
+        'loan_data': 'loanData'
     }
 
     # _id: str
@@ -81,13 +129,14 @@ class Flow(BaseModel):
     # _forecast: FlowForecast
     # _seasonality: List[float]
 
-    def __init__(self, id=None, name=None, type=None, start_period=None, asset_useful_life=None, pricing=None, forecast=None, seasonality=None, balance_sheet=None,
-                 balance_sheet_subcategory=None, profit_loss=None, profit_loss_subcategory=None, cash_flow=None):
+    def __init__(self, id=None, name=None, type=None, group_id=None, start_offset=None, asset_useful_life=None, pricing=None, forecast=None, seasonality=None, balance_sheet=None,
+                 balance_sheet_subcategory=None, profit_loss=None, profit_loss_subcategory=None, cash_flow=None, group=None, loan_data=None):
 
         self._id = None
         self._name = None
         self._type = None
-        self._start_period = None
+        self._group_id = None
+        self._start_offset = None
         self._asset_useful_life = None
         self._balance_sheet = None
         self._balance_sheet_subcategory = None
@@ -99,14 +148,19 @@ class Flow(BaseModel):
         self._forecast = FlowForecast()
         self._seasonality = []
 
+        self._group = None
+        self._loan_data = None
+
         if id is not None:
             self.id = id
         if name is not None:
             self.name = name
         if type is not None:
             self.type = type
-        if start_period is not None:
-            self.start_period = start_period
+        if group_id is not None:
+            self.group_id = group_id
+        if start_offset is not None:
+            self.start_offset = start_offset
         if asset_useful_life is not None:
             self.asset_useful_life = asset_useful_life
         if profit_loss is not None:
@@ -125,11 +179,14 @@ class Flow(BaseModel):
             self.forecast = forecast
         if seasonality is not None:
             self.seasonality = seasonality
+        if group is not None:
+            self.group = group
+        if loan_data is not None:
+            self._loan_data = loan_data
 
     @property
-    def id(self):
+    def id(self) -> str:
         """Gets the id of this ReportFlow.
-
 
         :return: The id of this ReportFlow.
         :rtype: str
@@ -137,9 +194,8 @@ class Flow(BaseModel):
         return self._id
 
     @id.setter
-    def id(self, id):
+    def id(self, id: str):
         """Sets the id of this ReportFlow.
-
 
         :param id: The id of this ReportFlow.
         :type: str
@@ -148,9 +204,8 @@ class Flow(BaseModel):
         self._id = id
 
     @property
-    def name(self):
+    def name(self) -> str:
         """Gets the name of this ReportFlow.
-
 
         :return: The name of this ReportFlow.
         :rtype: str
@@ -158,7 +213,7 @@ class Flow(BaseModel):
         return self._name
 
     @name.setter
-    def name(self, name):
+    def name(self, name: str):
         """Sets the name of this ReportFlow.
 
 
@@ -169,12 +224,12 @@ class Flow(BaseModel):
         self._name = name
 
     @property
-    def type(self):
+    def type(self) -> str:
         return self._type
 
     @type.setter
-    def type(self, type):
-        allowed_values = ["inflow", "outflow"]
+    def type(self, type: str):
+        allowed_values = ["inflow", "outflow", "loan"]
         if type not in allowed_values:
             raise ValueError(
                 "Invalid value for `type` ({0}), must be one of {1}"
@@ -184,12 +239,20 @@ class Flow(BaseModel):
         self._type = type
 
     @property
-    def start_period(self):
-        return self._start_period
+    def group_id(self) -> str:
+        return self._group_id
 
-    @start_period.setter
-    def start_period(self, start_period):
-        self._start_period = start_period
+    @group_id.setter
+    def group_id(self, group_id: str):
+        self._group_id = group_id
+
+    @property
+    def start_offset(self) -> int:
+        return self._start_offset
+
+    @start_offset.setter
+    def start_offset(self, start_offset: int):
+        self._start_offset = start_offset
 
     @property
     def asset_useful_life(self):
@@ -200,11 +263,11 @@ class Flow(BaseModel):
         self._asset_useful_life = asset_useful_life
 
     @property
-    def balance_sheet(self):
+    def balance_sheet(self) -> str:
         return self._balance_sheet
 
     @balance_sheet.setter
-    def balance_sheet(self, balance_sheet):
+    def balance_sheet(self, balance_sheet: str):
         allowed_values = ['assets', 'liabilities', 'equity']
         if balance_sheet not in allowed_values:
             raise ValueError(
@@ -215,12 +278,12 @@ class Flow(BaseModel):
         self._balance_sheet = balance_sheet
 
     @property
-    def balance_sheet_subcategory(self):
+    def balance_sheet_subcategory(self) -> str:
         return self._balance_sheet_subcategory
 
     @balance_sheet_subcategory.setter
-    def balance_sheet_subcategory(self, balance_sheet_subcategory):
-        allowed_values = ['cash', 'receivables', 'prepaid-expenses', 'accrued-income',
+    def balance_sheet_subcategory(self, balance_sheet_subcategory: str):
+        allowed_values = [None, '', 'cash', 'receivables', 'prepaid-expenses', 'accrued-income',
                           'inventory', 'securities', 'other-assets', 'accrued-expenses',
                           'payables', 'unearned-income', 'debt', 'other-liabilities', 'retained-earnings',
                           'other-equity', 'funding']
@@ -233,11 +296,11 @@ class Flow(BaseModel):
         self._balance_sheet_subcategory = balance_sheet_subcategory
 
     @property
-    def profit_loss(self):
+    def profit_loss(self) -> str:
         return self._profit_loss
 
     @profit_loss.setter
-    def profit_loss(self, profit_loss):
+    def profit_loss(self, profit_loss: str):
         allowed_values = ['direct', 'indirect', 'taxes', 'dividends', 'none']
         if profit_loss not in allowed_values:
             raise ValueError(
@@ -248,12 +311,12 @@ class Flow(BaseModel):
         self._profit_loss = profit_loss
 
     @property
-    def profit_loss_subcategory(self):
+    def profit_loss_subcategory(self) -> str:
         return self._profit_loss_subcategory
 
     @profit_loss_subcategory.setter
-    def profit_loss_subcategory(self, profit_loss_subcategory):
-        allowed_values = ['', 'revenue', 'cogs', 'sga', 'unusual-income', 'unusual-expense', 'other-income',
+    def profit_loss_subcategory(self, profit_loss_subcategory: str):
+        allowed_values = [None, '', 'revenue', 'cogs', 'sga', 'unusual-income', 'unusual-expense', 'other-income',
                           'other-expense', 'interest-income', 'interest-expense', 'taxes-operating', 'taxes-financing',
                           'taxes-investing', 'dividends', 'depreciation'
                           ]
@@ -266,11 +329,11 @@ class Flow(BaseModel):
         self._profit_loss_subcategory = profit_loss_subcategory
 
     @property
-    def cash_flow(self):
+    def cash_flow(self) -> str:
         return self._cash_flow
 
     @cash_flow.setter
-    def cash_flow(self, cash_flow):
+    def cash_flow(self, cash_flow: str):
         allowed_values = ['operating', 'investing', 'financing']
         if cash_flow not in allowed_values:
             raise ValueError(
@@ -281,19 +344,19 @@ class Flow(BaseModel):
         self._cash_flow = cash_flow
 
     @property
-    def pricing(self):
+    def pricing(self) -> FlowPricing:
         return self._pricing
 
     @pricing.setter
-    def pricing(self, pricing):
+    def pricing(self, pricing: FlowPricing):
         self._pricing = pricing
 
     @property
-    def forecast(self):
+    def forecast(self) -> FlowForecast:
         return self._forecast
 
     @forecast.setter
-    def forecast(self, forecast):
+    def forecast(self, forecast: FlowForecast):
         self._forecast = forecast
 
     @property
@@ -303,3 +366,20 @@ class Flow(BaseModel):
     @seasonality.setter
     def seasonality(self, seasonality):
         self._seasonality = seasonality
+
+    @property
+    def group(self):
+        return self._group
+
+    @group.setter
+    def group(self, group):
+        self._group = group
+
+    @property
+    def loan_data(self) -> LoanData:
+        return self._loan_data
+
+    @loan_data.setter
+    def loan_data(self, loan_data: LoanData):
+        self._loan_data = loan_data
+

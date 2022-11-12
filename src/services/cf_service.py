@@ -25,8 +25,8 @@ import logging
 
 from src.utils.common import nget
 
-cachedir = '/tmp/cache'
-memory = Memory(cachedir=cachedir, verbose=0)
+location = '/tmp/cache'
+memory = Memory(location=location, verbose=0)
 
 logger = logging.getLogger('app.services.cf_service')
 
@@ -442,7 +442,6 @@ class CFService:
             period=period
         )
 
-    @staticmethod
     def build_report_mapping(period: str, years_to_forecast: int):
 
         zero_total = zero_list(period, years_to_forecast)
@@ -507,7 +506,6 @@ class CFService:
         }
         return mapping
 
-@memory.cache
 def get_cf_flow_report(flow, years_to_forecast):
     offset = flow.start_offset or 0
     flow_container = InputFlowContainer(min_years=years_to_forecast, flow=flow)
