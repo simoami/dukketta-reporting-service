@@ -14,7 +14,7 @@ function deploy {
     REGISTRY_IMAGE_NAME=$REGISTRY_URL/$APP_NAME:$BRANCH-$HASH
 
     gcloud auth print-access-token | docker login -u oauth2accesstoken --password-stdin https://$REGISTRY_URL
-    docker push $REGISTRY_IMAGE_NAME --all-tags
+    docker push $REGISTRY_IMAGE_NAME
 
     # Create namespace if it doesn't exist
     kubectl get ns $NAMESPACE || kubectl create ns $NAMESPACE
