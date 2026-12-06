@@ -1,78 +1,44 @@
-# Reporting Service
+# Dukketta Reporting Service
 
-Reporting serivce Built with Python 3. It uses AioHttp and Flask under the hood.
-Apis are defined in a yaml file as swagger/openapi definitions. 
-During startup, the service maps api definitions to operation handlers.
+Financial statement engine for Dukketta.
 
-The goal of this project is:
-- Serve reporting apis that generate figures for various financial statements
-- Run calculations purely in memory
-- No dependency on any physical storage
-- No model management / crud
-- No dependency on other services or storage. Except for caching (TBD)
+Dukketta is a financial forecasting SaaS. Users build a project for a company, model revenue, costs, financing and cash flows, and get P&L, balance sheet and cash-flow statements by month, quarter and year, with Excel export. Each customer organization is a tenant with its own members, roles and subdomain.
 
-## Running locally
+This service takes a project's models and returns P&L, balance sheet and cash-flow figures by month, quarter and year. It is stateless: calculations run in memory, with no database. APIs are defined in OpenAPI YAML and mapped to handlers at startup.
 
-1. Clone the repo, cd into its top-level directory, and create a virtual environment:
-    ```bash
-    virtualenv -p python .virtualenv
-    ```
+Stack: Python 3.8, aiohttp, connexion, gunicorn.
 
+## Run locally
 
-2. Activate the virtual environment and make sure the requirements are up to date:
-    ```bash
-    source .virtualenv/bin/activate
-    python setup.py install   # pip install -r requirements.txt
-    ```
-    
-3. To run the unit tests:
-    ```bash
-    python setup.py test
-    ```
-
-4. To start a webserver for local development:
-    ```bash
-    python app.py
-    ```
-    
-5. Alternatively, to run multiple processes with gunicorn:
-    ```
-    gunicorn -c gunicorn.conf app:application
-
-    ```
-
-## Running locally via pyenv
-
-1. Check that you have python 3.8 installed. 
 ```
-pyenv install --list
-```
-if you need to install it, run:
-```
-pyenv install 3.8.10
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python app.py
 ```
 
-2. Initialize the virtual environment
-```
-pyenv virtualenv 3.8.10 dukketta-venv
-```
+The service listens on port 8080 (`config.ini`). Run the tests with `python setup.py test`. With gunicorn: `gunicorn -c gunicorn.conf app:application`. With Docker:
 
-3. set the local python version:
 ```
-pyenv local dukketta-venv
+docker build -t reporting-service . && docker run -p 8080:8080 reporting-service
 ```
 
-4. install all the requirements:
+## Repositories
+
+| Repo | Role |
+| --- | --- |
+| [dukketta-ui](https://github.com/simoami/dukketta-ui) | React front end: projects, model editors, report views |
+| [dukketta-data-service](https://github.com/simoami/dukketta-data-service) | Core API (Node, TypeScript, Fastify, Postgres): tenants, auth, projects, statements |
+| [dukketta-reporting-service](https://github.com/simoami/dukketta-reporting-service) | Python calculation engine that turns models into financial statements |
+| [dukketta-export-service](https://github.com/simoami/dukketta-export-service) | Python service that exports reports to Excel |
+| [dukketta-api-server](https://github.com/simoami/dukketta-api-server) | First-generation API (LoopBack, MongoDB), replaced by data-service |
+| [dukketta-api-testing](https://github.com/simoami/dukketta-api-testing) | Postman/Newman API test suites for the calculation engine |
+
 ```
-python setup.py install
+browser -> dukketta-ui -> data-service (Postgres, Redis) -> reporting-service
+                                                         -> export-service
 ```
 
+## License
 
-
-## Running via Docker
-
-This is typically used to replicate the production environment or to start the service as a dependency of another service 
-
-```bash
-docker build -t reporting-server . && docker run -p 8080:8080 reporting-server:latest
-```
+MIT. See [LICENSE](LICENSE).
